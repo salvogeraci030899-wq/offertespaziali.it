@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Pubblica sul canale Telegram le schede nuove di index.html (errori di prezzo di oggi e offerte migliori).
+
+Usa solo la libreria standard. Variabili d'ambiente:
+  TELEGRAM_BOT_TOKEN   token del bot (secret del repo)
+  TELEGRAM_CHANNEL     canale, es. @offertespaziali (variabile del repo)
+  SITE_URL             indirizzo del sito, per il pulsante "Tutte le offerte"
+  MAX_OFFERTE          quante offerte (non errori) pubblicare per giro, predefinito 4
+  DRY_RUN=1            stampa i messaggi senza inviarli
+Lo stato delle schede gia' pubblicate sta in tools/telegram_state.json.
+"""
+import base64, hashlib, html, json, os, re, sys, time, urllib.request, uuid
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+INDEX = os.path.join(ROOT, 'index.html')
+STATE = os.path.join(ROOT, 'tools', 'telegram_state.json')
+TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
+CHANNEL = os.environ.get('TELEGRAM_CHANNEL', '').strip()
+SITE = os.environ.get('SITE_URL', 'https://salvogeraci030899-wq.github.io/offertespaziali.it/').strip()
+MAX_OFFERTE = int(os.environ.get('MAX_OFFERTE', '4'))
+DRY = os.environ.get('DRY_RUN') == '1'
+
+
+def text(s):
+    s = re.sub(r'<[^>]+>', '', s or '')
+    return html.unescape(s).replace('\xa0', ' ').strip()
+
+
+def grid_cards(doc, grid_id):
+    m = re.search(r'<div class="grid" id="%s">(.*?)\n\s*</div>\s*\n\s*<div class="empty"' % re.escape(grid_id), doc, re.S)
+    if not m:
+        return []
+    out = []
+    for art in re.findall(r'<article class="card"(.*?)</article>', m.group(1), re.S):
+        def first(pat):
+            r = re.search(pat, art, re.S)
+            return r.group(1) if r else ''
+        img = first(r'<img src="data:image/[a-z]+;base64,([^"]+)"')
+        card = {
+            'titolo': text(first(r'<h3>(.*?)</h3>')),
+            'prezzo': text(first(r'class="price-new">(.*?)</span>')),
+            'prima': text(first(r'class="price-old">(.*?)</span>')),
+            'sconto': text(first(r'class="discount-bubble">(.*?)</span>')),
+            'risparmio': text(first(r'class="save">(.*?)</span>')),
+            'badge': [text(b) for b in re.findall(r'<span class="badge [^"]*">(.*?)</span>', art)],
+            'link': html.unescape(first(r'<a class="btn-amazon" href="([^"]+)"')),
+            'img': img,
+        }
+        card['id'] = hashlib.sha1((card['titolo'] + '|' + card['prezzo']).encode()).hexdigest()[:16]
+        card['pct'] = int((re.search(r'(\d+)', card['sconto']) or re.search(r'(\d+)', '0')).group(1))
+        out.append(card)
+    return out
+
+
+def caption(c, errore):
+    head = '🚨 <b>ERRORE DI PREZZO</b>' if errore else '🛸 <b>OFFERTA DEL GIORNO</b>'
+    lines = [head, '', '<b>%s</b>' % html.escape(c['titolo']), '']
+    price = '💶 <b>%s</b>' % html.escape(c['prezzo'])
+    if c['prima']:
+        price += '  <s>%s</s>' % html.escape(c['prima'])
+    if c['sconto']:
+        price += '  (%s)' % html.escape(c['sconto'])
+    lines.append(price)
+    if c['risparmio']:
+        lines.append('✅ %s' % html.escape(c['risparmio']))
+    if errore:
+        lines += ['', '⏱ Gli errori di prezzo durano poco: verifica il prezzo su Amazon prima di comprare.']
+    lines += ['', '🌐 <a href="%s">offertespaziali.it</a>' % html.escape(SITE)]
+    return '\n'.join(lines)[:1024]
+
+
+def api(method, fields, files=None):
+    url = 'https://api.telegram.org/bot%s/%s' % (TOKEN, method)
+    if files:
+        b = uuid.uuid4().hex
+        body = b''
+        for k, v in fields.items():
+            body += ('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n' % (b, k, v)).encode()
+        for k, (name, data, ctype) in files.items():
+            body += ('--%s\r\nContent-Disposition: form-data; name="%s"; filename="%s"\r\nContent-Type: %s\r\n\r\n' % (b, k, name, ctype)).encode() + data + b'\r\n'
+        body += ('--%s--\r\n' % b).encode()
+        req = urllib.request.Request(url, data=body, headers={'Content-Type': 'multipart/form-data; boundary=' + b})
+    else:
+        req = urllib.request.Request(url, data=json.dumps(fields).encode(), headers={'Content-Type': 'application/json'})
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            info = json.loads(e.read() or b'{}')
+            wait = (info.get('parameters') or {}).get('retry_after')
+            if wait:
+                time.sleep(int(wait) + 1)
+                continue
+            raise SystemExit('Telegram: %s %s' % (e.code, info.get('description')))
+    raise SystemExit('Telegram: troppi tentativi')
+
+
+def send(c, errore):
+    markup = json.dumps({'inline_keyboard': [[{'text': 'Vedi su Amazon →', 'url': c['link']}],
+                                              [{'text': '🛸 Tutte le offerte', 'url': SITE}]]})
+    fields = {'chat_id': CHANNEL, 'caption': caption(c, errore), 'parse_mode': 'HTML', 'reply_markup': markup}
+    if DRY:
+        print('---\n' + fields['caption'] + '\n[' + c['link'] + ']')
+        return
+    if c['img']:
+        data = base64.b64decode(c['img'])
+        api('sendPhoto', fields, {'photo': ('foto.jpg', data, 'image/jpeg')})
+    else:
+        fields['text'] = fields.pop('caption')
+        api('sendMessage', fields)
+    time.sleep(3)
+
+
+def main():
+    if not DRY and (not TOKEN or not CHANNEL):
+        print('Manca TELEGRAM_BOT_TOKEN o TELEGRAM_CHANNEL: niente da fare.')
+        return
+    doc = open(INDEX, encoding='utf-8').read()
+    try:
+        state = json.load(open(STATE))
+    except Exception:
+        state = {'pubblicate': []}
+    done = set(state.get('pubblicate', []))
+    errori = [c for c in grid_cards(doc, 'grid-errori-oggi') if c['id'] not in done]
+    offerte = sorted([c for c in grid_cards(doc, 'grid-main') if c['id'] not in done], key=lambda c: -c['pct'])[:MAX_OFFERTE]
+    if not errori and not offerte:
+        print('Nessuna scheda nuova.')
+        return
+    for c in errori:
+        send(c, True); done.add(c['id'])
+    for c in offerte:
+        send(c, False); done.add(c['id'])
+    if not DRY:
+        state['pubblicate'] = sorted(done)[-3000:]
+        json.dump(state, open(STATE, 'w'), indent=1)
+    print('Pubblicate: %d errori, %d offerte' % (len(errori), len(offerte)))
+
+
+if __name__ == '__main__':
+    main()

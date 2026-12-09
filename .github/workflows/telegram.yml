@@ -1,0 +1,40 @@
+name: Pubblica su Telegram
+
+# Quando Muse aggiorna le offerte (index.html) pubblica sul canale le schede nuove.
+on:
+  push:
+    branches: [main]
+    paths: [index.html]
+  workflow_dispatch:
+    inputs:
+      max_offerte:
+        description: Quante offerte del giorno pubblicare (oltre agli errori di prezzo)
+        default: "4"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: telegram
+  cancel-in-progress: false
+
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pubblica le schede nuove
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
+          MAX_OFFERTE: ${{ github.event.inputs.max_offerte || '4' }}
+        run: python3 tools/telegram_post.py
+      - name: Salva quali schede sono gia' state pubblicate
+        run: |
+          if [ -n "$(git status --porcelain tools/telegram_state.json)" ]; then
+            git config user.name "offertespaziali-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add tools/telegram_state.json
+            git commit -m "Telegram: schede pubblicate"
+            for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
+          fi
