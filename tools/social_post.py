@@ -40,7 +40,7 @@ Lo stato delle schede gia' pubblicate sta in tools/social_state.json
 (separato per Instagram e Threads: se un social fallisce, l'altro riprova
 il giorno dopo).
 """
-import json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import json, os, re, struct, sys, time, urllib.error, urllib.parse, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from site_cards import load_cards, public_image_url, SITE as DEFAULT_SITE
@@ -141,7 +141,12 @@ def th_text(slides, errori):
 
 
 def poll_status(base, container_id, token, field):
-    """Aspetta che il contenitore sia FINISHED (max ~2 minuti)."""
+    """Aspetta che il contenitore sia FINISHED (max ~2 minuti).
+
+    Se il contenitore va in ERROR/EXPIRED, rilegge il contenitore e
+    stampa tutti i dettagli che Meta restituisce (status_code e
+    qualsiasi campo errore), cosi' il log dice PERCHE' e' fallito
+    invece di un generico "ERROR". Non stampa mai il token."""
     for _ in range(12):
         r = api('GET', '%s/%s' % (base, container_id),
                 {'fields': field, 'access_token': token})
@@ -149,9 +154,114 @@ def poll_status(base, container_id, token, field):
         if st == 'FINISHED':
             return
         if st in ('ERROR', 'EXPIRED'):
-            raise ApiError('contenitore %s: %s' % (container_id, st))
+            try:
+                det = api('GET', '%s/%s' % (base, container_id),
+                          {'fields': 'status_code,media_type',
+                           'access_token': token})
+            except ApiError as e:
+                det = {'lettura_dettagli_fallita': str(e)}
+            print('Contenitore %s in %s. Dettagli Meta: %s'
+                  % (container_id, st, json.dumps(det, ensure_ascii=False)))
+            raise ApiError('contenitore %s: %s (dettagli: %s)'
+                           % (container_id, st, json.dumps(det, ensure_ascii=False)))
         time.sleep(10)
     raise ApiError('contenitore %s: ancora in elaborazione dopo 2 minuti' % container_id)
+
+
+def image_dims(data):
+    """Dimensioni (w, h) di un JPEG o PNG dai primi byte, o None."""
+    if data[:8] == b'\x89PNG\r\n\x1a\n' and len(data) >= 24:
+        w = struct.unpack('>I', data[16:20])[0]
+        h = struct.unpack('>I', data[20:24])[0]
+        return w, h
+    if data[:2] == b'\xff\xd8':
+        i = 2
+        while i < len(data) - 9:
+            if data[i] != 0xFF:
+                i += 1
+                continue
+            m = data[i + 1]
+            if m in (0xC0, 0xC1, 0xC2):
+                h = struct.unpack('>H', data[i + 5:i + 7])[0]
+                w = struct.unpack('>H', data[i + 7:i + 9])[0]
+                return w, h
+            ln = struct.unpack('>H', data[i + 2:i + 4])[0]
+            i += 2 + ln
+    return None
+
+
+def check_image_url(url):
+    """Controlla che un'immagine sia usabile da Instagram.
+
+    Ritorna (ok, motivo, (w, h)). Regole Instagram per le foto del feed:
+    JPEG/PNG, larghezza e altezza >= 320 px, aspect ratio tra 4:5 (0.8)
+    e 1.91:1. Un'immagine fuori da questi limiti fa andare il
+    contenitore in ERROR (caso visto nella run #1: 280x500, ratio 0.56).
+    Fa solo HEAD + un GET parziale (primi 64 KB) sull'host
+    dell'immagine, MAI verso Meta."""
+    try:
+        req = urllib.request.Request(
+            url, headers={'User-Agent': 'offertespaziali-social/1.0'},
+            method='HEAD')
+        with urllib.request.urlopen(req, timeout=20) as r:
+            if r.status != 200:
+                return False, 'HTTP %s' % r.status, None
+            ctype = (r.headers.get('Content-Type') or '').split(';')[0].strip()
+            if ctype not in ('image/jpeg', 'image/png'):
+                return False, 'Content-Type %s (serve image/jpeg o image/png)' % ctype, None
+    except urllib.error.HTTPError as e:
+        return False, 'HEAD HTTP %s' % e.code, None
+    except Exception as e:
+        return False, 'HEAD non raggiungibile: %s' % e, None
+    try:
+        req = urllib.request.Request(
+            url, headers={'User-Agent': 'offertespaziali-social/1.0',
+                          'Range': 'bytes=0-65535'})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            data = r.read(65536)
+    except Exception as e:
+        return False, 'GET non riuscito: %s' % e, None
+    dims = image_dims(data)
+    if not dims:
+        return False, 'formato immagine non riconosciuto (serve JPEG o PNG)', None
+    w, h = dims
+    if w < 320 or h < 320:
+        return False, 'dimensioni %dx%d: minimo 320x320' % (w, h), dims
+    ratio = w / h
+    if ratio < 0.8 or ratio > 1.91:
+        return False, 'aspect ratio %.2f fuori da 0.80-1.91 (%dx%d)' % (ratio, w, h), dims
+    return True, 'ok %dx%d ratio %.2f' % (w, h, ratio), dims
+
+
+def filter_slides(slides):
+    """Verifica le immagini e scarta le slide non pubblicabili.
+
+    Una slide con immagine non raggiungibile o fuori dai limiti
+    Instagram viene saltata con un motivo nel log; le altre vanno
+    avanti. Se non resta nessuna slide, errore chiaro invece di un
+    contenitore ERROR di Meta. In DRY_RUN non viene chiamata (la
+    dry-run non fa nessuna chiamata HTTP, nemmeno alle immagini)."""
+    ok_slides = []
+    ratios = []
+    for c in slides:
+        url = public_image_url(c['img'])
+        ok, motivo, dims = check_image_url(url)
+        print('Slide "%s": immagine %s -> %s'
+              % (short(c['titolo'], 45), url, motivo))
+        if ok:
+            ok_slides.append(c)
+            ratios.append(dims[0] / dims[1])
+        else:
+            print('Slide "%s" SALTATA: %s' % (short(c['titolo'], 45), motivo))
+    if slides and not ok_slides:
+        raise ApiError('nessuna slide con immagine valida per Instagram '
+                       '(%d slide scartate, vedi log sopra)' % len(slides))
+    if ratios and max(ratios) - min(ratios) > 0.05:
+        print('ATTENZIONE: le slide hanno aspect ratio diversi (%.2f-%.2f): '
+              'Instagram ritaglia il carosello al ratio della prima slide; '
+              'se il contenitore padre va in ERROR, uniformare i ratio.'
+              % (min(ratios), max(ratios)))
+    return ok_slides
 
 
 def resolve_ig():
@@ -233,18 +343,25 @@ def publish_instagram(slides, caption):
                            % (IG_USERNAME, IG_USER_ID))
         if not verify_ig_id(token, ig_id):
             raise ApiError('IG id %s non verificato come %s' % (ig_id, IG_USERNAME))
+    slides = filter_slides(slides)
     urls = [public_image_url(c['img']) for c in slides]
     if len(urls) == 1:
+        print('Instagram: creo contenitore per "%s" (%s)'
+              % (short(slides[0]['titolo'], 45), urls[0]))
         cont = api('POST', '%s/%s/media' % (FB, ig_id),
                    {'image_url': urls[0], 'caption': caption, 'access_token': token})
+        print('Instagram: contenitore %s per "%s"'
+              % (cont['id'], short(slides[0]['titolo'], 45)))
         poll_status(FB, cont['id'], token, 'status_code')
         pub = api('POST', '%s/%s/media_publish' % (FB, ig_id),
                   {'creation_id': cont['id'], 'access_token': token})
         return pub.get('id')
     children = []
-    for u in urls:
+    for c, u in zip(slides, urls):
         cont = api('POST', '%s/%s/media' % (FB, ig_id),
                    {'image_url': u, 'is_carousel_item': 'true', 'access_token': token})
+        print('Instagram: contenitore figlio %s per "%s"'
+              % (cont['id'], short(c['titolo'], 45)))
         children.append(cont['id'])
     for cid in children:
         poll_status(FB, cid, token, 'status_code')
@@ -267,20 +384,25 @@ def publish_threads(slides, text):
         th_id = me.get('id')
         if not th_id:
             raise ApiError('token Threads non valido (GET /me senza id)')
+    slides = filter_slides(slides)
     urls = [public_image_url(c['img']) for c in slides]
     if len(urls) == 1:
         cont = api('POST', '%s/%s/threads' % (TH, th_id),
                    {'media_type': 'IMAGE', 'image_url': urls[0],
                     'text': text, 'access_token': TH_TOKEN})
+        print('Threads: contenitore %s per "%s"'
+              % (cont['id'], short(slides[0]['titolo'], 45)))
         poll_status(TH, cont['id'], TH_TOKEN, 'status')
         pub = api('POST', '%s/%s/threads_publish' % (TH, th_id),
                   {'creation_id': cont['id'], 'access_token': TH_TOKEN})
         return pub.get('id')
     children = []
-    for u in urls:
+    for c, u in zip(slides, urls):
         cont = api('POST', '%s/%s/threads' % (TH, th_id),
                    {'media_type': 'IMAGE', 'image_url': u,
                     'is_carousel_item': 'true', 'access_token': TH_TOKEN})
+        print('Threads: contenitore figlio %s per "%s"'
+              % (cont['id'], short(c['titolo'], 45)))
         children.append(cont['id'])
     for cid in children:
         poll_status(TH, cid, TH_TOKEN, 'status')
