@@ -204,6 +204,17 @@ button.set-row{cursor:pointer}
 .dot.active{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--c)}
 .tag-soon{font-size:var(--fs-xs);font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--ui);background:var(--ui-soft);padding:4px 8px;border-radius:var(--r-pill)}
 
+.set-details summary{list-style:none;cursor:pointer}
+.set-details summary::-webkit-details-marker{display:none}
+.set-chev{width:8px;height:8px;border-right:2px solid var(--text-secondary);border-bottom:2px solid var(--text-secondary);transform:rotate(45deg) translateY(-2px);transition:transform var(--dur);flex:none;margin-right:4px}
+.set-details[open] .set-chev{transform:rotate(225deg)}
+.set-details .set-note:first-of-type{padding-top:0}
+@media(max-width:719px){
+  #page-opzioni .hdr{margin-bottom:0}
+  #page-opzioni .set-group{margin-top:var(--sp-3)}
+  #page-opzioni .set-title{padding:var(--sp-3) var(--sp-5) 0}
+  #page-opzioni .set-row{min-height:46px;padding:var(--sp-3) var(--sp-5)}
+}
 /* ---------- dock ---------- */
 .dock{position:fixed;left:var(--gutter);right:var(--gutter);bottom:calc(var(--safe-b) + 8px);z-index:60;max-width:460px;margin:0 auto;display:flex;gap:var(--sp-1);padding:6px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--border);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 html[data-theme="light"] .dock{box-shadow:0 8px 24px rgba(30,40,80,.14)}
@@ -688,14 +699,14 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
       
     </div>
     <div class="set-group">
-      <div class="set-title">Aggiornamenti</div>
+      <div class="set-title">Altro</div>
       <button class="set-row" type="button" data-telegram><span class="set-label">Canale Telegram</span><span class="tag-soon">In arrivo</span></button>
-    </div>
-    <div class="set-group">
-      <div class="set-title">Trasparenza affiliati</div>
-      <p class="set-note">I pulsanti “Vedi su Amazon” sono link generici di ricerca su Amazon.it, senza tag affiliato: l'iscrizione ad Amazon Associates è ancora in corso e al momento da questi link non arriva nessun guadagno. Quando il tag sarà attivo, questa nota verrà aggiornata.</p>
-      <p class="set-note">Offerte verificate del 9 dicembre 2026: prezzo nuovo, prezzo barrato, sconto e risparmio in ogni scheda. Verifica sempre il prezzo su Amazon prima di acquistare.</p>
-      <p class="set-note">Prezzi verificati il 9 dicembre 2026 (errori di prezzo di oggi: segnalazioni del 9 dicembre 2026; errori di ieri: segnalazioni dell'8 dicembre 2026). I prezzi su Amazon cambiano spesso: fa fede solo il prezzo sulla pagina Amazon al momento dell'acquisto.</p>
+      <details class="set-details">
+        <summary class="set-row"><span class="set-label">Trasparenza affiliati</span><span class="set-chev" aria-hidden="true"></span></summary>
+        <p class="set-note">I pulsanti “Vedi su Amazon” sono link generici di ricerca su Amazon.it, senza tag affiliato: l'iscrizione ad Amazon Associates è ancora in corso e al momento da questi link non arriva nessun guadagno. Quando il tag sarà attivo, questa nota verrà aggiornata.</p>
+        <p class="set-note">Offerte verificate del 9 dicembre 2026: prezzo nuovo, prezzo barrato, sconto e risparmio in ogni scheda. Verifica sempre il prezzo su Amazon prima di acquistare.</p>
+        <p class="set-note">Prezzi verificati il 9 dicembre 2026 (errori di prezzo di oggi: segnalazioni del 9 dicembre 2026; errori di ieri: segnalazioni dell'8 dicembre 2026). I prezzi su Amazon cambiano spesso: fa fede solo il prezzo sulla pagina Amazon al momento dell'acquisto.</p>
+      </details>
     </div>
   </section>
 </main>
