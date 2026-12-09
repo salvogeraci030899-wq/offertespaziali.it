@@ -35,7 +35,7 @@ jobs:
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
           IG_USERNAME: ${{ vars.IG_USERNAME || 'offertespaziali.it' }}
           MAX_SLIDES: ${{ github.event.inputs.max_slides || '6' }}
-          DRY_RUN: ${{ github.event.inputs.dry_run == true && '1' || '' }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
         run: python3 tools/social_post.py
       - name: Salva quali schede sono gia' state pubblicate
         run: |
