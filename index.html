@@ -943,30 +943,30 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
 'vec2 rot2(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(c*v.x-s*v.y,s*v.x+c*v.y);}',
 'vec2 map(vec3 p){',
 '  vec3 q=uHead*(p-uJ[16]);',
-'  float hb=length(q-vec3(0.,24.,0.));',
+'  float hb=length(q-vec3(0.,34.,0.));',
 '  float hd=hb-42.,eye=1e5,nose=1e5;',
 '  if(hb<48.){',
-'    hd=sdEll(q-vec3(0.,32.,0.),vec3(33.,31.,28.));',
-'    hd=smin(hd,sdEll(q-vec3(0.,11.,3.),vec3(16.,13.,13.)),10.);',
-'    vec2 e1=q.xy-vec2(-15.,27.5);e1=rot2(e1,-0.38);',
-'    vec2 e2=q.xy-vec2(15.,27.5);e2=rot2(e2,0.38);',
-'    vec2 er=vec2(10.2,15.2*uBlink+.3);',
+'    float hd0=sdEll(q-vec3(0.,41.,0.),vec3(32.,31.,27.));',
+'    hd0=smin(hd0,sdEll(q-vec3(0.,18.,4.),vec3(14.5,13.,13.5)),12.);',
+'    vec2 e1=rot2(q.xy-vec2(-15.2,39.),-0.46);e1.x/=1.+.13*e1.y/15.;',
+'    vec2 e2=rot2(q.xy-vec2(15.2,39.),0.46);e2.x/=1.+.13*e2.y/15.;',
+'    vec2 er=vec2(9.5,14.2*uBlink+.3);',
 '    float el=min((length(e1/er)-1.)*min(er.x,er.y),(length(e2/er)-1.)*min(er.x,er.y));',
-'    float shell=sdEll(q-vec3(0.,32.,0.),vec3(33.9,31.9,28.9));',
-'    eye=max(max(shell,el),6.-q.z);',
-'    hd=smax(hd,-max(max(sdEll(q-vec3(0.,32.,0.),vec3(33.2,31.2,28.2))+.3,el-.9),6.-q.z),.6);',
-'    vec3 n=q-vec3(0.,8.6,15.6);n.z*=1.25;',
-'    nose=min(length(n-vec3(-1.55,.8,0.))-1.8,length(n-vec3(1.55,.8,0.))-1.8);',
-'    nose=smin(nose,sdCap(n,vec3(0.,.6,0.),vec3(0.,-2.3,-.4),.65),1.7);',
-'    hd=smin(hd,nose*.6,.5);',
+'    eye=max(max(hd0-.9,el),-q.z);',
+'    float rim=max(max(hd0-.15,abs(el-.1)-.35),-q.z);',
+'    vec2 hp=vec2(abs(q.x),q.y-12.)/4.3;',
+'    float hh=(hp.y+hp.x>1.)?length(hp-vec2(.25,.75))-.3536:sqrt(min(dot(hp-vec2(0.,1.),hp-vec2(0.,1.)),dot(hp-.5*max(hp.x+hp.y,0.),hp-.5*max(hp.x+hp.y,0.))))*sign(hp.x-hp.y);',
+'    nose=max(max(hd0-.9,hh*4.3),6.-q.z);',
+'    hd=smin(smin(hd0,rim,.6),nose,.7);nose=1e5;',
 '  }',
-'  float b=sdCapR(p,uJ[15],uJ[14],11.,8.6);',
-'  b=smin(b,sdCap(p,uJ[14],uJ[16],3.8),3.);',
+'  float b=sdCapR(p,uJ[15],uJ[14],11.6,10.4);',
+'  b=smin(b,sdCap(p,uJ[8],uJ[11],5.4),6.);',
+'  b=smin(b,sdCap(p,uJ[14],uJ[16],3.9),3.);',
 '  float l=sdCap(p,uJ[0],uJ[1],3.8);l=min(l,sdCap(p,uJ[1],uJ[2],3.6));l=smin(l,sdCap(p,uJ[2],uJ[3],3.3),2.);',
 '  float r=sdCap(p,uJ[4],uJ[5],3.8);r=min(r,sdCap(p,uJ[5],uJ[6],3.6));r=smin(r,sdCap(p,uJ[6],uJ[7],3.3),2.);',
 '  b=smin(b,min(l,r),2.5);',
-'  float a=sdCap(p,uJ[8],uJ[9],3.);a=min(a,sdCap(p,uJ[9],uJ[10],2.8));a=smin(a,length(p-uJ[10])-3.,1.5);float fg=min(sdCap(p,uJ[10],uJ[18],1.25),min(sdCap(p,uJ[10],uJ[19],1.3),sdCap(p,uJ[10],uJ[20],1.25)));a=smin(a,fg,1.);',
-'  float c=sdCap(p,uJ[11],uJ[12],3.);c=min(c,sdCap(p,uJ[12],uJ[13],2.8));c=smin(c,length(p-uJ[13])-3.6,1.5);',
+'  float a=sdCapR(p,uJ[8],uJ[9],4.,3.4);a=smin(a,sdCapR(p,uJ[9],uJ[10],3.4,2.9),1.5);a=smin(a,length(p-uJ[10])-3.4,1.5);float fg=min(sdCap(p,uJ[10],uJ[18],1.6),min(sdCap(p,uJ[10],uJ[19],1.7),sdCap(p,uJ[10],uJ[20],1.6)));a=smin(a,fg,1.2);',
+'  float c=sdCapR(p,uJ[11],uJ[12],4.,3.4);c=smin(c,sdCapR(p,uJ[12],uJ[13],3.4,2.9),1.5);c=smin(c,length(p-uJ[13])-3.6,1.5);',
 '  b=smin(b,min(a,c),2.);',
 '  b=smin(b,hd,3.);',
 '  vec3 bp=p-uJ[17];bp.xz=vec2(uBagRot.x*bp.x-uBagRot.y*bp.z,uBagRot.y*bp.x+uBagRot.x*bp.z);',
@@ -1013,9 +1013,9 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
 '  }else if(m.y<1.5){',
 '    vec3 h=normalize(L+v);float sp=pow(max(dot(n,h),0.),90.)*.5;',
 '    vec3 h2=normalize(L2+v);float sp2=pow(max(dot(n,h2),0.),60.)*.5;',
-'    vec3 qq=uHead*(p-uJ[16]);vec2 a1=rot2(qq.xy-vec2(-15.,27.5),-0.38)-vec2(-3.6,6.6);vec2 a2=rot2(qq.xy-vec2(15.,27.5),0.38)-vec2(-3.4,6.4);',
-'    a1=rot2(a1,-0.35);a2=rot2(a2,-0.35);',
-'    float sp3=(1.-smoothstep(.75,1.,length(a1/vec2(4.6,2.7))))+(1.-smoothstep(.75,1.,length(a2/vec2(4.6,2.7))));sp3*=step(.5,uBlink)*.95;',
+'    vec3 qq=uHead*(p-uJ[16]);vec2 a1=rot2(qq.xy-vec2(-15.2,39.),-0.46)-vec2(-.6,6.4);vec2 a2=rot2(qq.xy-vec2(15.2,39.),0.46)-vec2(1.2,6.);',
+'    a1=rot2(a1,0.8);a2=rot2(a2,-0.9);',
+'    float sp3=(1.-smoothstep(.75,1.,length(a1/vec2(4.6,2.5))))+(1.-smoothstep(.75,1.,length(a2/vec2(4.6,2.5))));sp3*=step(.5,uBlink)*.95;',
 '    col=vec3(.015,.016,.03)+vec3(.25,.3,.5)*fres*.9+sp+sp2+sp3+vec3(.18,.2,.35)*pow(max(n.y,0.),3.)*.4;',
 '  }else if(m.y<2.5){',
 '    float dif=clamp((dot(n,L)+.4)/1.4,0.,1.);',
@@ -1085,7 +1085,7 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
     var hand=pts[13];pts.push([hand[0],hand[1]-11.5,hand[2]]);
     var hl=pts[10],eL=pts[9],fx=hl[0]-eL[0],fy=hl[1]-eL[1],fz=hl[2]-eL[2],fl=Math.hypot(fx,fy,fz)||1;fx/=fl;fy/=fl;fz/=fl;
     var sx_=fy,sy_=-fx,sl=Math.hypot(sx_,sy_)||1;sx_/=sl;sy_/=sl;
-    [-0.42,0,0.42].forEach(function(a){var c=Math.cos(a),s=Math.sin(a),L=a?5.2:6;pts.push([hl[0]+(fx*c+sx_*s)*L,hl[1]+(fy*c+sy_*s)*L,hl[2]+fz*c*L]);});
+    [-0.42,0,0.42].forEach(function(a){var c=Math.cos(a),s=Math.sin(a),L=a?6.4:7.4;pts.push([hl[0]+(fx*c+sx_*s)*L,hl[1]+(fy*c+sy_*s)*L,hl[2]+fz*c*L]);});
     for(var i=0;i<21;i++){J[i*3]=pts[i][0];J[i*3+1]=pts[i][1];J[i*3+2]=pts[i][2];}
     var head=mmul(mmul(world,lean),mmul(Ry(P.head*3.2),mmul(Rx(P.headP),Rz(P.headR))));
     gl.useProgram(glProg);
@@ -1173,7 +1173,7 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
     }
     if(st.surprise>0){T.eyeY-=1.5;}
     if(use3d){
-      if(a!=='walk'&&a!=='sit')T.yaw=(a==='crouch'||a==='air')?st.face*38:a==='float'?(st.perch&&st.perch.floor?-48+8*Math.sin(t*1.1):30*Math.sin(t*1.3)):a==='wave'?0:st.face*16;
+      if(a!=='walk'&&a!=='sit')T.yaw=(a==='crouch'||a==='air')?st.face*38:a==='float'?(st.perch&&st.perch.floor?-14+6*Math.sin(t*1.1):30*Math.sin(t*1.3)):a==='wave'?0:st.face*16;
       if(a==='wave')T.headR=-9;
       if(a==='peek'){T.headP=24;T.head=st.face*3;}
       if(a==='crouch'){T.armPL=T.armPR=40;T.shL=14;T.shR=-14;}
