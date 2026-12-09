@@ -6,6 +6,17 @@ poi le offerte più scontate (max 6 foto) — e le pubblica in un carosello su
 Instagram **offertespaziali.it** e su Threads **offertespaziali.it**, con foto,
 testo e link al sito. Niente pubblicazione su salvo.grc, mai.
 
+**Prezzi nelle foto, link solo in bio.** Ogni foto del carosello ha il prezzo
+sovraimpresso in una banda scura in basso (prezzo grande + prezzo vecchio
+barrato e sconto, es. "6,63 €" e "invece di 19,08 € · −65%"): lo script
+genera queste immagini con Pillow e le salva in `img/social/`, e il workflow
+le pubblica su GitHub Pages **prima** di pubblicare il post, perché Meta le
+scarica da lì. Instagram **non permette link cliccabili nella didascalia**
+(limite di Instagram, non aggirabile): il link al sito è nella bio del
+profilo (già impostato) e la didascalia riporta l'indirizzo del sito in
+testo in chiaro + i prezzi di ogni slide. Su Threads il link nel testo è
+cliccabile.
+
 I token si rinnovano da soli ogni domenica con il workflow
 **Rinnova i token social** (`.github/workflows/social-refresh.yml`): vedi
 "Come funziona il rinnovo" in fondo. **Prima di tutto questo, però, servono
@@ -149,12 +160,70 @@ serve un Personal Access Token, usato solo dal workflow di rinnovo.
 
 1. Repo → **Actions** → **Pubblica sui social** → **Run workflow** →
    spunta **dry_run** → Run. La run deve essere verde e il log deve
-   mostrare le slide, i testi Instagram/Threads e "DRY RUN: niente pubblicato".
+   mostrare le slide, i testi Instagram/Threads, i percorsi e gli URL
+   delle immagini con prezzo generate (`img/social/<id>-<data>.jpg`) e
+   "DRY RUN: niente pubblicato". In dry-run le immagini vengono
+   generate in locale ma **non** pushati e Meta non viene chiamato.
 2. Se il dry-run è a posto, lancia di nuovo **senza** dry_run: pubblica
    il primo carosello vero. Controlla poi su Instagram e Threads che il
    post ci sia.
 3. Da lì in poi è automatico: ogni giorno alle 09:00, solo schede nuove.
    Se un giorno non ci sono schede nuove, non pubblica niente.
+
+### Come funziona il flusso con le immagini con prezzo (per chi tocca il workflow)
+
+Il workflow `social.yml` ha tre passi, in quest'ordine (il commit+push
+delle immagini **deve** stare prima della pubblicazione, altrimenti Meta
+non trova le foto):
+
+1. **Genera immagini**: `pip install pillow` e
+   `python3 tools/social_post.py --prepare-only` — valida le slide,
+   genera `img/social/<id>-<data>.jpg` (prezzo sovraimpresso) e cancella
+   quelle più vecchie di 7 giorni. Niente Meta, niente stato.
+2. **Push immagini**: commit+push di `img/social/` su main (stesso
+   giro con pull --rebase + retry dello step che salva lo stato).
+3. **Pubblica**: `python3 tools/social_post.py` — riusa le immagini già
+   generate, aspetta che ogni URL GitHub Pages risponda 200 (max ~3
+   minuti: GitHub Pages impiega qualche decina di secondi a servire i
+   file nuovi) e solo dopo crea i contenitori Meta con quegli URL.
+   Se un URL non diventa live, il job va in rosso con il motivo invece
+   di pubblicare foto rotte.
+
+Righe esatte da mettere nel workflow (step 1 e 2, subito dopo
+`uses: actions/checkout@v4` e prima dello step "Pubblica su Instagram
+e Threads"):
+
+```yaml
+      - name: Installa Pillow e genera immagini con prezzi
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          pip install -q pillow
+          python3 tools/social_post.py --prepare-only
+      - name: Pubblica immagini con prezzi su GitHub Pages
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          if [ -n "$(git status --porcelain img/social/)" ]; then
+            git config user.name "offertespaziali-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add img/social/
+            git commit -m "Social: immagini con prezzi del $(date +%F)"
+            for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
+          fi
+```
+
+Lo step "Pubblica su Instagram e Threads" resta com'è, ma la sua riga
+`run:` diventa:
+
+```yaml
+        run: |
+          pip install -q pillow
+          python3 tools/social_post.py
+```
+
+(`pip install pillow` anche lì perché, se lo step di preparazione
+venisse saltato, la pubblicazione rigenera le immagini e Pillow serve
+comunque. Se Pillow manca, lo script fallisce con il messaggio chiaro
+"Pillow (PIL) non installata: serve pip install pillow".)
 
 ---
 
@@ -203,6 +272,10 @@ serve un Personal Access Token, usato solo dal workflow di rinnovo.
 - Le foto del carosello vengono ritagliate in base alla prima immagine.
 - La didascalia Instagram non ha link cliccabili: dice "link in bio".
   Su Threads il link al sito è nel testo ed è cliccabile.
+- I prezzi sono sovraimpressi sulle foto (banda in basso) e nella
+  didascalia; le foto originali senza prezzo non vengono più pubblicate.
+  Le immagini con prezzo vivono in `img/social/` e vengono cancellate
+  dopo 7 giorni.
 - Il testo Threads è al massimo 500 caratteri: lo script accorcia da solo.
 - Instagram pubblica al massimo 100 post API al giorno: ne facciamo 1.
 - Se una scheda non ha immagine pubblica (URL Amazon o `img/`), viene

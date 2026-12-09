@@ -18,6 +18,18 @@ Come funziona (API ufficiali Meta, niente login manuale per ogni post):
     -> POST /{threads-id}/threads_publish. Token: THREADS_ACCESS_TOKEN
     (long-lived, 60 giorni, rinnovato da tools/social_refresh.py).
 
+  Prezzi nelle foto: per ogni slide lo script genera (Pillow) una copia
+    dell'immagine con il prezzo sovraimpresso in una banda scura in
+    basso (prezzo grande + prezzo vecchio barrato e sconto) e la salva
+    in img/social/<id>-<data>.jpg. Il workflow deve fare commit+push
+    di img/social/ PRIMA di pubblicare, perche' Meta scarica le foto
+    dall'URL pubblico GitHub Pages; lo script aspetta che ogni URL
+    risponda 200 prima di creare i contenitori. Le immagini piu'
+    vecchie di 7 giorni vengono cancellate. Instagram NON permette
+    link cliccabili in didascalia: il link al sito resta in bio (gia'
+    impostato) e come testo in chiaro in didascalia; i prezzi sono
+    nelle foto e nella didascalia.
+
 Variabili d'ambiente:
   IG_USER_TOKEN        token utente Facebook long-lived (business-scoped:
                        legato direttamente all'account Instagram; usato
@@ -36,20 +48,38 @@ Variabili d'ambiente:
   SITE_URL             indirizzo del sito (predef. GitHub Pages)
   MAX_SLIDES           quante foto al massimo nel carosello (predef. 6)
   DRY_RUN=1            stampa slide e testi senza chiamare Meta
+  --prepare-only       genera solo le immagini con prezzo in
+                       img/social/ (step del workflow prima del
+                       commit+push): niente Meta, niente stato
 Lo stato delle schede gia' pubblicate sta in tools/social_state.json
 (separato per Instagram e Threads: se un social fallisce, l'altro riprova
 il giorno dopo).
 """
-import json, os, re, struct, sys, time, urllib.error, urllib.parse, urllib.request
+import glob, io, json, os, re, struct, sys, time, urllib.error, urllib.parse, urllib.request
+from datetime import date, datetime
+
+try:
+    from zoneinfo import ZoneInfo
+except Exception:
+    ZoneInfo = None
+
+try:
+    from PIL import Image, ImageDraw, ImageFont
+    HAVE_PIL = True
+except ImportError:
+    Image = ImageDraw = ImageFont = None
+    HAVE_PIL = False
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from site_cards import load_cards, public_image_url, SITE as DEFAULT_SITE
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE = os.path.join(ROOT, 'tools', 'social_state.json')
+SOCIAL_IMG_DIR = os.path.join(ROOT, 'img', 'social')
 FB = 'https://graph.facebook.com/v26.0'
 TH = 'https://graph.threads.net/v1.0'
 SITE = os.environ.get('SITE_URL', DEFAULT_SITE).strip().rstrip('/') + '/'
+SOCIAL_IMG_URL = SITE + 'img/social/'
 SITE_SHORT = SITE.replace('https://', '').rstrip('/')
 IG_USER_TOKEN = os.environ.get('IG_USER_TOKEN', '').strip()
 IG_PAGE_TOKEN = os.environ.get('IG_PAGE_TOKEN', '').strip()
@@ -239,8 +269,10 @@ def filter_slides(slides):
     Una slide con immagine non raggiungibile o fuori dai limiti
     Instagram viene saltata con un motivo nel log; le altre vanno
     avanti. Se non resta nessuna slide, errore chiaro invece di un
-    contenitore ERROR di Meta. In DRY_RUN non viene chiamata (la
-    dry-run non fa nessuna chiamata HTTP, nemmeno alle immagini)."""
+    contenitore ERROR di Meta. Controlla solo gli host delle immagini,
+    MAI Meta: in dry-run viene chiamata lo stesso (la dry-run non fa
+    chiamate Meta, ma scarica le immagini per generare quelle con
+    prezzo)."""
     ok_slides = []
     ratios = []
     for c in slides:
@@ -262,6 +294,214 @@ def filter_slides(slides):
               'se il contenitore padre va in ERROR, uniformare i ratio.'
               % (min(ratios), max(ratios)))
     return ok_slides
+
+
+def today_str():
+    """Data di oggi (Europe/Rome) come YYYY-MM-DD, per i nomi file."""
+    try:
+        if ZoneInfo is not None:
+            return datetime.now(ZoneInfo('Europe/Rome')).strftime('%Y-%m-%d')
+    except Exception:
+        pass
+    return date.today().isoformat()
+
+
+_FONT_BOLD = [
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+    '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
+    'DejaVuSans-Bold.ttf',
+]
+_FONT_REG = [
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+    '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',
+    'DejaVuSans.ttf',
+]
+
+
+def _load_font(size, bold=True):
+    """Font TrueType (DejaVu/Liberation, presenti sui runner Ubuntu);
+    se mancano, font di base con avviso nel log."""
+    for path in (_FONT_BOLD if bold else _FONT_REG):
+        try:
+            return ImageFont.truetype(path, size)
+        except Exception:
+            continue
+    print('ATTENZIONE: nessun font TrueType trovato, uso il font di base '
+          '(testo piccolo).')
+    return ImageFont.load_default()
+
+
+def overlay_price_image(card, day):
+    """Genera l'immagine della slide con il prezzo sovraimpresso.
+
+    Scarica l'immagine originale, disegna in basso una banda scura
+    semitrasparente con il prezzo grande e, sotto, il prezzo vecchio
+    barrato + sconto (es. "invece di 19,08 € · −65%"). Salva in
+    img/social/<id>-<data>.jpg, stesse dimensioni dell'originale
+    (ratio invariato), e ritorna (percorso locale, URL pubblico GitHub
+    Pages). Se il file esiste gia', lo riusa senza riscaricare.
+    Solleva ApiError con messaggio chiaro se Pillow manca o l'immagine
+    non si scarica/legge."""
+    if not HAVE_PIL:
+        raise ApiError('Pillow (PIL) non installata: serve "pip install pillow" '
+                       'nel workflow prima di lanciare lo script '
+                       '(vedi tools/SOCIAL_SETUP.md)')
+    os.makedirs(SOCIAL_IMG_DIR, exist_ok=True)
+    fname = '%s-%s.jpg' % (card['id'], day)
+    path = os.path.join(SOCIAL_IMG_DIR, fname)
+    url = SOCIAL_IMG_URL + fname
+    if os.path.exists(path) and os.path.getsize(path) > 0:
+        print('Immagine con prezzo gia\' pronta: %s' % path)
+        return path, url
+    src = public_image_url(card['img'])
+    try:
+        req = urllib.request.Request(
+            src, headers={'User-Agent': 'offertespaziali-social/1.0'})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            data = r.read()
+    except Exception as e:
+        raise ApiError('download immagine "%s" fallito: %s'
+                       % (short(card['titolo'], 45), e))
+    try:
+        img = Image.open(io.BytesIO(data)).convert('RGB')
+    except Exception as e:
+        raise ApiError('immagine "%s" non leggibile da Pillow: %s'
+                       % (short(card['titolo'], 45), e))
+    w, h = img.size
+    prezzo = (card.get('prezzo') or '').strip()
+    prima = (card.get('prima') or '').strip()
+    sconto = (card.get('sconto') or '').strip()
+    if prima and sconto:
+        sub = 'invece di %s · %s' % (prima, sconto)
+    elif prima:
+        sub = 'invece di %s' % prima
+    elif sconto:
+        sub = sconto
+    else:
+        sub = ''
+    price_size = max(30, w // 9)
+    sub_size = max(18, w // 18)
+    pad = max(12, w // 40)
+    band_h = pad + price_size + pad
+    if sub:
+        band_h += pad // 2 + sub_size
+    max_band = int(h * 0.34)
+    if band_h > max_band:
+        scale = max_band / band_h
+        price_size = max(20, int(price_size * scale))
+        sub_size = max(14, int(sub_size * scale))
+        pad = max(8, int(pad * scale))
+        band_h = pad + price_size + pad
+        if sub:
+            band_h += pad // 2 + sub_size
+    img = img.convert('RGBA')
+    overlay = Image.new('RGBA', (w, band_h), (0, 0, 0, 178))
+    img.paste(overlay, (0, h - band_h), overlay)
+    draw = ImageDraw.Draw(img)
+    y_price = h - band_h + pad
+    draw.text((pad, y_price), prezzo,
+              font=_load_font(price_size, bold=True), fill=(255, 255, 255))
+    if sub:
+        y_sub = y_price + price_size + pad // 2
+        sub_font = _load_font(sub_size, bold=False)
+        draw.text((pad, y_sub), sub, font=sub_font, fill=(230, 230, 230))
+        if prima:
+            prefix = 'invece di '
+            x0 = pad + draw.textlength(prefix, font=sub_font)
+            x1 = x0 + draw.textlength(prima, font=sub_font)
+            ly = y_sub + sub_size // 2
+            draw.line([(x0, ly), (x1, ly)], fill=(255, 90, 90),
+                      width=max(2, sub_size // 10))
+    img.convert('RGB').save(path, 'JPEG', quality=88, optimize=True)
+    print('Immagine con prezzo: %s (%dx%d) -> %s' % (path, w, h, url))
+    return path, url
+
+
+def prune_social_images(day, keep_days=7):
+    """Cancella le immagini con prezzo piu' vecchie di keep_days giorni.
+
+    La data e' nel nome file (<id>-YYYY-MM-DD.jpg). Restano solo quelle
+    del giorno corrente + ultimi 7 giorni."""
+    try:
+        today = date.fromisoformat(day)
+    except ValueError:
+        return
+    for path in glob.glob(os.path.join(SOCIAL_IMG_DIR, '*.jpg')):
+        m = re.search(r'-(\d{4}-\d{2}-\d{2})\.jpg$', os.path.basename(path))
+        if not m:
+            continue
+        try:
+            d = date.fromisoformat(m.group(1))
+        except ValueError:
+            continue
+        if (today - d).days > keep_days:
+            print('Pulizia immagine vecchia: %s' % path)
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+
+def wait_for_url(url, tries=18, delay=10):
+    """Aspetta che un URL risponda HTTP 200 (GitHub Pages dopo il push).
+
+    GitHub Pages impiega qualche decina di secondi a servire i file
+    appena pushati: se Meta li scaricasse troppo presto, il contenitore
+    andrebbe in ERROR. Ritorna True se live, False se dopo ~3 minuti
+    ancora no. Solo HEAD, MAI verso Meta."""
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(
+                url, headers={'User-Agent': 'offertespaziali-social/1.0'},
+                method='HEAD')
+            with urllib.request.urlopen(req, timeout=20) as r:
+                if r.status == 200:
+                    print('URL live: %s (dopo %d s)' % (url, i * delay))
+                    return True
+        except Exception:
+            pass
+        time.sleep(delay)
+    print('URL NON live dopo %d s: %s' % (tries * delay, url))
+    return False
+
+
+def prepare_images(slides, wait_live=False):
+    """Valida le slide e genera le immagini con prezzo.
+
+    Ritorna (slide_valide, urls_pubblici) allineati. Le slide con
+    immagine originale non valida vengono scartate (filter_slides);
+    quelle la cui immagine non si scarica vengono saltate con il
+    motivo nel log. In dry-run wait_live=False: genera in locale e
+    non aspetta Pages (niente push in dry-run). In pubblicazione
+    wait_live=True: aspetta che ogni URL GitHub Pages risponda 200
+    prima di usarlo e verifica l'immagine generata con
+    check_image_url."""
+    day = today_str()
+    prune_social_images(day)
+    slides = filter_slides(slides)
+    ok_slides, urls = [], []
+    for c in slides:
+        try:
+            path, url = overlay_price_image(c, day)
+        except ApiError as e:
+            print('Slide "%s" SALTATA: %s' % (short(c['titolo'], 45), e))
+            continue
+        ok_slides.append(c)
+        urls.append(url)
+    if slides and not ok_slides:
+        raise ApiError('nessuna slide con immagine generata '
+                       '(%d slide scartate)' % len(slides))
+    if wait_live:
+        for c, url in zip(ok_slides, urls):
+            if not wait_for_url(url):
+                raise ApiError('immagine con prezzo non ancora live su '
+                               'GitHub Pages: %s (il push di img/social/ '
+                               'deve precedere la pubblicazione)' % url)
+            ok, motivo, _ = check_image_url(url)
+            if not ok:
+                raise ApiError('immagine generata non valida per Instagram '
+                               '(%s): %s' % (url, motivo))
+    return ok_slides, urls
 
 
 def resolve_ig():
@@ -343,8 +583,7 @@ def publish_instagram(slides, caption):
                            % (IG_USERNAME, IG_USER_ID))
         if not verify_ig_id(token, ig_id):
             raise ApiError('IG id %s non verificato come %s' % (ig_id, IG_USERNAME))
-    slides = filter_slides(slides)
-    urls = [public_image_url(c['img']) for c in slides]
+    slides, urls = prepare_images(slides, wait_live=True)
     if len(urls) == 1:
         print('Instagram: creo contenitore per "%s" (%s)'
               % (short(slides[0]['titolo'], 45), urls[0]))
@@ -384,8 +623,7 @@ def publish_threads(slides, text):
         th_id = me.get('id')
         if not th_id:
             raise ApiError('token Threads non valido (GET /me senza id)')
-    slides = filter_slides(slides)
-    urls = [public_image_url(c['img']) for c in slides]
+    slides, urls = prepare_images(slides, wait_live=True)
     if len(urls) == 1:
         cont = api('POST', '%s/%s/threads' % (TH, th_id),
                    {'media_type': 'IMAGE', 'image_url': urls[0],
@@ -444,13 +682,26 @@ def main():
     if not slides_ig and not slides_th:
         print('Nessuna scheda nuova per i social.')
         return 0
+    if '--prepare-only' in sys.argv:
+        # Solo generazione immagini con prezzo (step del workflow prima
+        # del commit+push di img/social/): niente Meta, niente stato.
+        tutte = {c['id']: c for c in slides_ig + slides_th}
+        prep, urls = prepare_images(list(tutte.values()))
+        print('Immagini con prezzo pronte: %d' % len(prep))
+        for c, u in zip(prep, urls):
+            print('- %s | %s' % (short(c['titolo'], 45), u))
+        return 0
     if DRY:
         for nome, slides in (('INSTAGRAM', slides_ig), ('THREADS', slides_th)):
-            ha_errori = any(c['errore'] for c in slides)
-            txt = ig_caption(slides, ha_errori) if nome == 'INSTAGRAM' else th_text(slides, ha_errori)
-            print('--- %s: %d slide ---' % (nome, len(slides)))
-            for c in slides:
-                print('- %s | %s | %s | %s' % (c['titolo'], c['prezzo'], c['sconto'], public_image_url(c['img'])))
+            prep, urls = prepare_images(slides)
+            ha_errori = any(c['errore'] for c in prep)
+            txt = ig_caption(prep, ha_errori) if nome == 'INSTAGRAM' else th_text(prep, ha_errori)
+            print('--- %s: %d slide ---' % (nome, len(prep)))
+            for c, u in zip(prep, urls):
+                print('- %s | %s | %s | %s' % (c['titolo'], c['prezzo'], c['sconto'], u))
+            print('--- %s immagini con prezzo (locali, senza push) ---' % nome)
+            for c, u in zip(prep, urls):
+                print('- %s -> %s' % (os.path.join(SOCIAL_IMG_DIR, u.rsplit('/', 1)[-1]), u))
             print('--- %s testo (%d caratteri) ---\n%s' % (nome, len(txt), txt))
         print('DRY RUN: niente pubblicato.')
         return 0
@@ -461,9 +712,14 @@ def main():
     risultati, falliti = {}, False
     if (IG_USER_TOKEN or IG_PAGE_TOKEN) and slides_ig:
         try:
-            pid = publish_instagram(slides_ig, ig_caption(slides_ig, any(c['errore'] for c in slides_ig)))
+            # Prepara qui (filtra le slide non valide e genera/riusa le
+            # immagini con prezzo) cosi' la didascalia elenca solo le
+            # slide che verranno davvero pubblicate; publish_instagram
+            # riusa i file e aspetta che gli URL siano live su Pages.
+            slides_ig_ok, _ = prepare_images(slides_ig)
+            pid = publish_instagram(slides_ig_ok, ig_caption(slides_ig_ok, any(c['errore'] for c in slides_ig_ok)))
             risultati['instagram'] = 'pubblicato %s' % pid
-            state['instagram'] = sorted(done_ig | {c['id'] for c in slides_ig})
+            state['instagram'] = sorted(done_ig | {c['id'] for c in slides_ig_ok})
         except ApiError as e:
             risultati['instagram'] = 'ERRORE: %s' % e
             falliti = True
@@ -473,9 +729,10 @@ def main():
         risultati['instagram'] = 'saltato (token non configurato)'
     if TH_TOKEN and slides_th:
         try:
-            pid = publish_threads(slides_th, th_text(slides_th, any(c['errore'] for c in slides_th)))
+            slides_th_ok, _ = prepare_images(slides_th)
+            pid = publish_threads(slides_th_ok, th_text(slides_th_ok, any(c['errore'] for c in slides_th_ok)))
             risultati['threads'] = 'pubblicato %s' % pid
-            state['threads'] = sorted(done_th | {c['id'] for c in slides_th})
+            state['threads'] = sorted(done_th | {c['id'] for c in slides_th_ok})
         except ApiError as e:
             risultati['threads'] = 'ERRORE: %s' % e
             falliti = True
