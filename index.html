@@ -4,13 +4,12 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
 <meta name="color-scheme" content="dark light"/>
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"/>
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"/>
+<meta name="theme-color" id="theme-color" content="#000000"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="description" content="Offerte Amazon ed errori di prezzo verificati ogni giorno."/>
 <script>(function(){var d=document.documentElement,t='auto',g='anim',c='viola';try{var ls=window.localStorage;t=ls.getItem('os-tema')||ls.getItem('offerte-tema')||'auto';g=ls.getItem('os-vetro')||'anim';c=ls.getItem('os-colore')||'viola';}catch(e){}
-var dark=t==='dark'||(t==='auto'&&!(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches));d.setAttribute('data-theme',dark?'dark':'light');d.style.colorScheme=dark?'dark':'light';d.setAttribute('data-color',c);if(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))d.classList.add('standalone');if(g==='on'||g==='anim')d.classList.add('glass');if(g==='anim')d.classList.add('glass-anim');})();</script>
+var dark=t==='dark'||(t==='auto'&&!(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches));d.setAttribute('data-theme',dark?'dark':'light');d.style.colorScheme=dark?'dark':'light';d.setAttribute('data-color',c);if(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))d.classList.add('standalone');if(g==='on'||g==='anim')d.classList.add('glass');var tc=document.getElementById('theme-color');if(tc)tc.setAttribute('content',dark?'#000000':(g==='off'?'#f2f2f7':'#eef0f6'));if(g==='anim')d.classList.add('glass-anim');})();</script>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2"/>
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=2"/>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2"/>
@@ -305,7 +304,12 @@ html.glass[data-theme="light"]{
          radial-gradient(55% 40% at 100% 45%,color-mix(in srgb,#0a84ff 14%,transparent),transparent 70%),
          radial-gradient(65% 45% at 20% 100%,color-mix(in srgb,#ff375f 12%,transparent),transparent 70%),var(--wall-solid);
 }
-html.glass body{background:var(--wall);background-attachment:fixed}
+html.glass{background:var(--wall-solid)}
+html.glass body{background:transparent}
+/* sfondo su un livello fisso piu' grande dello schermo: arriva anche sotto barra di stato e barre di Safari */
+html.glass .wall-anim{display:block;position:fixed;left:-10vw;right:-10vw;top:-20vh;bottom:-20vh;z-index:-1;overflow:hidden;pointer-events:none;background:var(--wall)}
+html.glass .wall-anim i{display:none}
+html.glass-anim .wall-anim i{display:block}
 html.glass .card,html.glass .kpi,html.glass .set-group,html.glass .link-card,html.glass .search,html.glass .icon-btn,html.glass .filter:not([aria-pressed="true"]),html.glass .empty{box-shadow:var(--glass-light)}
 html.glass .dock{background:rgba(28,28,30,.72);border-color:rgba(255,255,255,.14);box-shadow:var(--glass-light),0 10px 30px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(24px) saturate(115%);backdrop-filter:blur(24px) saturate(115%)}
 html.glass[data-theme="light"] .dock{background:rgba(255,255,255,.78);border-color:rgba(255,255,255,.95)}
@@ -315,7 +319,7 @@ html.glass[data-theme="light"] .dock-item.active{background:rgba(0,0,0,.06);box-
 html.glass .toast{background:var(--glass-bg);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-color:var(--glass-border)}
 html.glass-anim{background:var(--wall-solid)}
 html.glass-anim body{background:transparent}
-html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--wall-solid)}
+html.glass-anim .wall-anim{background:var(--wall-solid)}
 .wall-anim i{position:absolute;left:50%;top:50%;width:130vw;height:95vh;margin:-47.5vh 0 0 -65vw;border-radius:50%;background:radial-gradient(closest-side,var(--c),transparent 70%);will-change:transform,opacity;animation:os-wall-a 67s ease-in-out infinite alternate,os-wall-fade 43s ease-in-out infinite alternate}
 .wall-anim i:nth-child(1){--c:color-mix(in srgb,var(--ui) 34%,transparent);animation-delay:-10s,-5s}
 .wall-anim i:nth-child(2){--c:color-mix(in srgb,#0a84ff 20%,transparent);animation-name:os-wall-b,os-wall-fade;animation-duration:79s,53s;animation-delay:-40s,-30s}
@@ -1686,6 +1690,7 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
     d.setAttribute('data-theme',dark?'dark':'light');d.style.colorScheme=dark?'dark':'light';
     d.setAttribute('data-color',pref.colore);
     d.classList.toggle('glass',pref.vetro!=='off');d.classList.toggle('glass-anim',pref.vetro==='anim');
+    var tc=$('theme-color');if(tc)tc.setAttribute('content',dark?'#000000':(pref.vetro==='off'?'#f2f2f7':'#eef0f6'));
     each(document.querySelectorAll('#seg-tema button'),function(b){b.classList.toggle('active',b.getAttribute('data-v')===pref.tema);});
     each(document.querySelectorAll('#seg-vetro button'),function(b){b.classList.toggle('active',b.getAttribute('data-v')===pref.vetro);});
     each(document.querySelectorAll('#dots-colore .dot'),function(b){var on=b.getAttribute('data-v')===pref.colore;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});
