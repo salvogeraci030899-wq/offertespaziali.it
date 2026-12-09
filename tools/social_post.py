@@ -18,8 +18,11 @@ Variabili d'ambiente:
                        la Pagina e l'account Instagram collegato)
   IG_PAGE_TOKEN        token della Pagina (opzionale: se manca viene derivato
                        da IG_USER_TOKEN a ogni giro)
-  IG_USER_ID           id numerico dell'account Instagram (opzionale:
-                       se manca viene scoperto via API)
+  IG_USER_ID           id numerico dell'account Instagram (predef.
+                       17841409260785197; se manca viene scoperto via API)
+  IG_PAGE_ID           id numerico della Pagina Facebook (predef.
+                       61597598932469; usato come fallback se /me/accounts
+                       non restituisce l'instagram_business_account)
   IG_USERNAME          nome utente Instagram atteso (predef. offertespaziali.it)
   THREADS_ACCESS_TOKEN token Threads long-lived
   THREADS_USER_ID      id numerico dell'account Threads (opzionale)
@@ -43,7 +46,9 @@ SITE = os.environ.get('SITE_URL', DEFAULT_SITE).strip().rstrip('/') + '/'
 SITE_SHORT = SITE.replace('https://', '').rstrip('/')
 IG_USER_TOKEN = os.environ.get('IG_USER_TOKEN', '').strip()
 IG_PAGE_TOKEN = os.environ.get('IG_PAGE_TOKEN', '').strip()
-IG_USER_ID = os.environ.get('IG_USER_ID', '').strip()
+IG_USER_ID = os.environ.get('IG_USER_ID', '17841409260785197').strip()
+IG_PAGE_ID = os.environ.get('IG_PAGE_ID', '61597598932469').strip()
+IG_PAGE_NAME = 'Offerte Spaziali'
 IG_USERNAME = os.environ.get('IG_USERNAME', 'offertespaziali.it').strip()
 TH_TOKEN = os.environ.get('THREADS_ACCESS_TOKEN', '').strip()
 TH_USER_ID = os.environ.get('THREADS_USER_ID', '').strip()
@@ -142,6 +147,55 @@ def poll_status(base, container_id, token, field):
     raise ApiError('contenitore %s: ancora in elaborazione dopo 2 minuti' % container_id)
 
 
+def resolve_ig():
+    """Trova (page_token, ig_id) da IG_USER_TOKEN, con fallback.
+
+    Match normale per username in /me/accounts; se il campo
+    instagram_business_account manca (capita anche con Pagina e Instagram
+    collegati), ripiega sulla Pagina per nome "Offerte Spaziali" o per ID
+    (IG_PAGE_ID) e verifica l'IG id con GET /{ig-id}?fields=username.
+    Stampa solo nomi/ID, MAI token."""
+    r = api('GET', '%s/me/accounts' % FB, {
+        'fields': 'name,instagram_business_account{id,username},access_token',
+        'limit': '100', 'access_token': IG_USER_TOKEN})
+    pages = r.get('data', [])
+    print('Instagram: /me/accounts trova %d Pagine.' % len(pages))
+    for p in pages:
+        ig = p.get('instagram_business_account') or {}
+        print('Instagram: Pagina "%s" (id %s), IG collegato: %s'
+              % (p.get('name'), p.get('id'), ig.get('username') or 'nessuno'))
+        if ig.get('username') == IG_USERNAME:
+            return p.get('access_token'), ig.get('id')
+    for p in pages:
+        if (p.get('name') or '').strip().lower() == IG_PAGE_NAME.lower():
+            print('Instagram: fallback per nome Pagina "%s".' % IG_PAGE_NAME)
+            return p.get('access_token'), IG_USER_ID
+    if IG_PAGE_ID:
+        print('Instagram: fallback per ID Pagina %s.' % IG_PAGE_ID)
+        page = api('GET', '%s/%s' % (FB, IG_PAGE_ID), {
+            'fields': 'name,instagram_business_account{id,username},access_token',
+            'access_token': IG_USER_TOKEN})
+        ig = page.get('instagram_business_account') or {}
+        if page.get('access_token'):
+            return page.get('access_token'), ig.get('id') or IG_USER_ID
+    return None, None
+
+
+def verify_ig_id(page_token, ig_id):
+    if not ig_id:
+        return False
+    try:
+        me = api('GET', '%s/%s' % (FB, ig_id),
+                 {'fields': 'username', 'access_token': page_token})
+    except ApiError as e:
+        print('Instagram: verifica IG id %s fallita: %s' % (ig_id, e))
+        return False
+    ok = me.get('username') == IG_USERNAME
+    print('Instagram: verifica IG id %s -> username %s (%s)'
+          % (ig_id, me.get('username'), 'ok' if ok else 'NON CORRISPONDE'))
+    return ok
+
+
 def publish_instagram(slides, caption):
     """Ritorna l'id del post pubblicato. Solleva ApiError se fallisce."""
     token = IG_PAGE_TOKEN
@@ -149,19 +203,12 @@ def publish_instagram(slides, caption):
     if not token or not ig_id:
         if not IG_USER_TOKEN:
             raise ApiError('manca IG_USER_TOKEN: impossibile trovare Pagina e account Instagram')
-        r = api('GET', '%s/me/accounts' % FB, {
-            'fields': 'instagram_business_account{id,username},access_token',
-            'limit': '100', 'access_token': IG_USER_TOKEN})
-        found = None
-        for page in r.get('data', []):
-            ig = page.get('instagram_business_account') or {}
-            if ig.get('username') == IG_USERNAME:
-                found = (page.get('access_token'), ig.get('id'))
-                break
-        if not found:
-            raise ApiError('nessuna Pagina con Instagram %s: controlla che Instagram sia Professionale e collegato alla Pagina Facebook' % IG_USERNAME)
-        token = token or found[0]
-        ig_id = ig_id or found[1]
+        token, ig_id = resolve_ig()
+        if not token:
+            raise ApiError('nessuna Pagina con Instagram %s: controlla che Instagram sia Professionale e collegato alla Pagina Facebook (provati match per username, nome Pagina "%s" e ID %s)'
+                           % (IG_USERNAME, IG_PAGE_NAME, IG_PAGE_ID))
+        if not verify_ig_id(token, ig_id):
+            raise ApiError('IG id %s non verificato come %s' % (ig_id, IG_USERNAME))
     urls = [public_image_url(c['img']) for c in slides]
     if len(urls) == 1:
         cont = api('POST', '%s/%s/media' % (FB, ig_id),

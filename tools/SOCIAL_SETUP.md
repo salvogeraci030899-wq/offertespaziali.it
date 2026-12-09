@@ -32,6 +32,8 @@ Repo → Settings → Secrets and variables → Actions → scheda **Secrets**
 | `META_APP_SECRET` | Secret | Segreto dell'app Meta (passo 2) |
 | `GH_SECRETS_PAT` | Secret | PAT GitHub per aggiornare i Secret (passo 5) |
 | `IG_USERNAME` | Variable (facoltativa) | `offertespaziali.it` (già il valore predefinito) |
+| `IG_USER_ID` | Variable (facoltativa) | `17841409260785197` (id Instagram offertespaziali.it, già il valore predefinito negli script) |
+| `IG_PAGE_ID` | Variable (facoltativa) | `61597598932469` (id Pagina Offerte Spaziali, già il valore predefinito negli script) |
 
 ---
 
@@ -156,6 +158,21 @@ serve un Personal Access Token, usato solo dal workflow di rinnovo.
     (`fb_exchange_token`, solo API, nessun login). Il token vecchio resta
     valido fino alla sua scadenza, quindi nessun buco. Poi ri-deriva
     `IG_PAGE_TOKEN` da `/me/accounts`: i Page token **non scadono**.
+    Se `/me/accounts` non restituisce l'`instagram_business_account`
+    (è successo anche con Pagina e Instagram collegati e verificati in
+    Business Suite), lo script ripiega sulla Pagina per nome
+    "Offerte Spaziali" o per ID (`IG_PAGE_ID`, predef.
+    `61597598932469`) e verifica l'account con
+    `GET /{ig-id}?fields=username` (`IG_USER_ID`, predef.
+    `17841409260785197`). Il log diagnostico stampa quante Pagine trova
+    `/me/accounts` e i loro nomi (mai i token), così un eventuale
+    fallimento è diagnosticabile. `IG_USER_ID` e `IG_PAGE_ID` si possono
+    anche impostare come variabili del repo, ma non serve: i valori
+    predefiniti negli script sono già quelli giusti.
+    Se `GH_SECRETS_PAT` manca (Secret non ancora creato, passo 5), lo
+    script lo segnala all'inizio e fallisce solo quando prova a scrivere
+    i Secret: i token esistenti non vengono toccati e il log lo dice
+    chiaramente, invece di fallire in modo ambiguo.
     Ogni token nuovo viene verificato (`debug_token` + `/me/accounts`)
     prima di sovrascrivere il Secret: se la verifica fallisce, il Secret
     vecchio resta e il job va in rosso.
