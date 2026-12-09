@@ -1,0 +1,48 @@
+name: Pubblica sui social
+
+# Ogni giorno pubblica su Instagram e Threads le schede nuove di index.html
+# (errori di prezzo di oggi + offerte piu' scontate), in un carosello.
+# Avvio manuale con dry_run=true per provare senza pubblicare niente.
+on:
+  schedule:
+    - cron: '0 8 * * *'  # 08:00 UTC = 09:00 in Italia (ora solare)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Prova senza pubblicare (true/false)'
+        type: boolean
+        default: false
+      max_slides:
+        description: 'Quante foto al massimo nel carosello'
+        default: '6'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: social
+  cancel-in-progress: false
+
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pubblica su Instagram e Threads
+        env:
+          IG_USER_TOKEN: ${{ secrets.IG_USER_TOKEN }}
+          IG_PAGE_TOKEN: ${{ secrets.IG_PAGE_TOKEN }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          IG_USERNAME: ${{ vars.IG_USERNAME || 'offertespaziali.it' }}
+          MAX_SLIDES: ${{ github.event.inputs.max_slides || '6' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == true && '1' || '' }}
+        run: python3 tools/social_post.py
+      - name: Salva quali schede sono gia' state pubblicate
+        run: |
+          if [ -n "$(git status --porcelain tools/social_state.json)" ]; then
+            git config user.name "offertespaziali-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add tools/social_state.json
+            git commit -m "Social: schede pubblicate"
+            for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
+          fi
