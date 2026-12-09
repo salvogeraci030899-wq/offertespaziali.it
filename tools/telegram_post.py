@@ -27,7 +27,7 @@ def text(s):
 
 
 def grid_cards(doc, grid_id):
-    m = re.search(r'<div class="grid" id="%s">(.*?)\n\s*</div>\s*\n\s*<div class="empty"' % re.escape(grid_id), doc, re.S)
+    m = re.search(r'<div class="grid" id="%s">(.*?)\n\s*</div>\s*\n\s*(?:<button class="more-btn"|<div class="empty")' % re.escape(grid_id), doc, re.S)
     if not m:
         return []
     out = []
@@ -35,7 +35,7 @@ def grid_cards(doc, grid_id):
         def first(pat):
             r = re.search(pat, art, re.S)
             return r.group(1) if r else ''
-        img = first(r'<img src="data:image/[a-z]+;base64,([^"]+)"')
+        img = html.unescape(first(r'<img src="([^"]+)"'))
         card = {
             'titolo': text(first(r'<h3>(.*?)</h3>')),
             'prezzo': text(first(r'class="price-new">(.*?)</span>')),
@@ -103,8 +103,14 @@ def send(c, errore):
     if DRY:
         print('---\n' + fields['caption'] + '\n[' + c['link'] + ']')
         return
-    if c['img']:
-        data = base64.b64decode(c['img'])
+    img = c['img']
+    if img.startswith('data:image'):
+        api('sendPhoto', fields, {'photo': ('foto.jpg', base64.b64decode(img.split(',', 1)[1]), 'image/jpeg')})
+    elif img.startswith('http'):
+        fields['photo'] = img
+        api('sendPhoto', fields)
+    elif img and os.path.exists(os.path.join(ROOT, img.split('?')[0])):
+        data = open(os.path.join(ROOT, img.split('?')[0]), 'rb').read()
         api('sendPhoto', fields, {'photo': ('foto.jpg', data, 'image/jpeg')})
     else:
         fields['text'] = fields.pop('caption')

@@ -1,0 +1,48 @@
+# Guida per aggiornare offertespaziali.it
+
+Il sito è un solo file, `index.html`. Ogni giorno si aggiornano **solo** le schede dentro queste tre griglie:
+
+| Griglia | Dove si vede | Cosa contiene |
+|---|---|---|
+| `<div class="grid" id="grid-errori-oggi">` | pagina Oggi | errori di prezzo segnalati oggi |
+| `<div class="grid" id="grid-main">` | pagina Offerte (e le 4 più scontate in Oggi) | **catalogo**: tutte le offerte valide, senza limite di numero |
+| `<div class="grid" id="grid-errori-ieri">` | pagina Ieri | errori di prezzo di ieri |
+
+Tutto il resto del file (stile, script, dock, opzioni, intestazioni) **non va toccato**. Aggiorna anche le date nei titoli delle sezioni e i numeri del riepilogo (offerte del giorno, errori, sconto massimo).
+
+## Catalogo ampio
+
+Nel catalogo (`grid-main`) puoi mettere quante offerte vuoi, anche 100-300: offerte del giorno, prezzi scontati, minimi storici, coupon, offerte lampo. Il sito le ordina per sconto, mostra 24 schede alla volta con «Mostra altre», e crea da solo i filtri per categoria in base alle schede presenti.
+
+## Modello di scheda
+
+```html
+<article class="card" data-cats="tech" data-name="parole chiave per la ricerca">
+  <div class="card-media"><img src="https://m.media-amazon.com/images/I/XXXXXXX._AC_SL600_.jpg" alt="Foto di ..." loading="lazy"/><span class="discount-bubble">−35%</span></div>
+  <div class="card-body">
+    <div class="badges"><span class="badge badge-offerta">Offerta</span><span class="badge badge-cat">Tech</span></div>
+    <h3>Nome del prodotto</h3>
+    <div class="price-row"><span class="price-new">64,99&nbsp;€</span><span class="price-old">99,99&nbsp;€</span></div>
+    <span class="save">Risparmi 35,00&nbsp;€ · −35%</span>
+    <a class="btn-amazon" href="https://www.amazon.it/dp/ASIN?tag=TAG-21" target="_blank" rel="noopener">Vedi su Amazon →</a>
+    <p class="verified">Prezzo verificato il GG mese AAAA, verifica su Amazon prima di acquistare, può cambiare.</p>
+  </div>
+</article>
+```
+
+- **Prezzi** sempre nel formato `12,34&nbsp;€`. Sconto e risparmio devono corrispondere ai due prezzi.
+- **Badge**: `badge-errore` (Errore di prezzo), `badge-minimo` (Minimo storico), `badge-offerta` (Offerta, Offerta lampo, Coupon…), `badge-cat` per la categoria o la fonte.
+- **Immagini**: usa l'URL dell'immagine Amazon (`m.media-amazon.com/...`) oppure salva il file in `img/` e scrivi `src="img/nome.jpg"`. **Mai immagini incorporate in base64**: appesantiscono la pagina (con 23 schede era arrivata a 3 MB).
+- **Link**: preferisci il link diretto al prodotto (`amazon.it/dp/ASIN`). Quando il tag affiliato sarà attivo, aggiungi `?tag=...` a tutti i link.
+
+## Categorie (`data-cats`)
+
+Una o più parole separate da spazio. Usa queste, così i filtri hanno il nome giusto:
+
+`tech` · `informatica` · `smartphone` · `audio` · `tv` · `foto` · `gaming` · `apple` · `casa-smart` · `casa-cucina` · `elettrodomestici` · `bellezza` · `salute` · `sport` · `giocattoli` · `moda` · `scarpe` · `animali` · `alimentari` · `fai-da-te` · `giardino` · `auto` · `libri` · `ufficio` · `bambini` · `viaggio` · `musica` · `film`
+
+Le schede degli errori di prezzo hanno anche `errori` (es. `data-cats="errori tech"`).
+
+## Telegram
+
+Quando `index.html` cambia, l'azione «Pubblica su Telegram» pubblica sul canale @offertespaziali_it gli errori di prezzo nuovi e le 4 offerte più scontate non ancora pubblicate. Non serve fare altro.
