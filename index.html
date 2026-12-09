@@ -266,6 +266,13 @@ html.glass .wall-anim{-webkit-mask-image:linear-gradient(to bottom,transparent 0
   mask-image:linear-gradient(to bottom,transparent 0,transparent 20vh,#000 calc(20vh + var(--safe-t) + 150px),#000 calc(100% - 20vh - 190px),transparent calc(100% - 20vh),transparent 100%)}
 html.glass .dock-blur{background:linear-gradient(to top,color-mix(in srgb,var(--wall-solid) 75%,transparent),color-mix(in srgb,var(--wall-solid) 0%,transparent))}
 html.standalone.glass .wall-anim{-webkit-mask-image:none;mask-image:none}
+
+/* Safari 26 prende il colore della zona sotto le sue barre dagli elementi fissi sul bordo: una sottile
+   striscia a tinta piena (stesso colore della pagina) su ogni bordo, che cambia insieme al tema */
+.edge-tint{position:fixed;left:0;right:0;height:2px;z-index:57;pointer-events:none;background-color:var(--bg)}
+.edge-tint.t{top:0}.edge-tint.b{bottom:0}
+html.glass .edge-tint{background-color:var(--wall-solid)}
+html.standalone .edge-tint{display:none}
 /* ---------- niente zoom, rimbalzi, selezione e lente indesiderati ---------- */
 html,body{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -1526,6 +1533,7 @@ html.glass-anim .wall-anim{background:var(--wall-solid)}
   <footer class="legal"><p class="legal-aff" hidden>In qualità di Affiliato Amazon io ricevo un guadagno dagli acquisti idonei.</p><p>I prezzi e la disponibilità possono cambiare: fa fede solo il prezzo su Amazon.it al momento dell'acquisto. <a href="privacy.html">Privacy e note legali</a> · <a href="https://t.me/offertespaziali_it_chat" target="_blank" rel="noopener">Contatti</a></p></footer>
   </section>
 </main>
+<div class="edge-tint t" aria-hidden="true"></div><div class="edge-tint b" aria-hidden="true"></div>
 <div class="dock-blur" aria-hidden="true"></div>
 <nav class="dock" aria-label="Sezioni">
   <button class="dock-item active" type="button" data-go="oggi" aria-current="page"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Oggi</span></button>
@@ -1727,6 +1735,8 @@ html.glass-anim .wall-anim{background:var(--wall-solid)}
     d.setAttribute('data-color',pref.colore);
     d.classList.toggle('glass',pref.vetro!=='off');d.classList.toggle('glass-anim',pref.vetro==='anim');
     var tc=$('theme-color');if(tc)tc.setAttribute('content',dark?'#000000':(pref.vetro==='off'?'#f2f2f7':'#eef0f6'));
+    each(document.querySelectorAll('.edge-tint'),function(e){e.style.display='none';void e.offsetHeight;e.style.display='';});
+    if(tc&&tc.parentNode){var n=tc.cloneNode();tc.parentNode.replaceChild(n,tc);}
     each(document.querySelectorAll('#seg-tema button'),function(b){b.classList.toggle('active',b.getAttribute('data-v')===pref.tema);});
     each(document.querySelectorAll('#seg-vetro button'),function(b){b.classList.toggle('active',b.getAttribute('data-v')===pref.vetro);});
     each(document.querySelectorAll('#dots-colore .dot'),function(b){var on=b.getAttribute('data-v')===pref.colore;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});
