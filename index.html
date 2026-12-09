@@ -155,7 +155,7 @@ button{font-family:inherit}
 .price-row{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .price-new{font-size:var(--fs-xl);font-weight:800;letter-spacing:-.02em;color:var(--text)}
 .price-old{font-size:var(--fs-md);color:var(--text-secondary);text-decoration:line-through}
-.save{align-self:flex-start;font-size:var(--fs-sm);font-weight:700;color:var(--accent);background:var(--accent-soft);padding:4px 8px;border-radius:var(--r-pill);border:0}
+.save{align-self:flex-start;font-size:var(--fs-sm);font-weight:700;color:var(--accent);background:var(--accent-soft);padding:4px 8px;border-radius:var(--r-sm);border:0;line-height:1.3}
 .btn-amazon{margin-top:auto;display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 var(--sp-3);border-radius:var(--r-md);background:var(--ui);color:var(--on-ui);font-weight:700;font-size:var(--fs-base);text-decoration:none;text-transform:none;letter-spacing:0;border:0;box-shadow:none;transition:transform var(--dur)}
 .btn-amazon:active{transform:scale(.97)}
 .verified{font-size:var(--fs-xs);color:var(--text-secondary);line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -185,7 +185,7 @@ button.set-row{cursor:pointer}
 /* ---------- dock ---------- */
 .dock{position:fixed;left:var(--gutter);right:var(--gutter);bottom:calc(var(--safe-b) + 8px);z-index:60;max-width:460px;margin:0 auto;display:flex;gap:var(--sp-1);padding:6px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--border);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 html[data-theme="light"] .dock{box-shadow:0 8px 24px rgba(30,40,80,.14)}
-.dock-item{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;border:0;background:none;border-radius:var(--r-pill);color:var(--text-secondary);font-size:var(--fs-xs);font-weight:600;cursor:pointer;padding:4px 2px;transition:background var(--dur),color var(--dur)}
+.dock-item{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;border:0;background:none;border-radius:var(--r-pill);color:var(--text-muted);font-size:var(--fs-xs);font-weight:600;cursor:pointer;padding:4px 2px;transition:background var(--dur),color var(--dur)}
 .dock-item svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dock-item.active{background:var(--surface-hover);color:var(--text)}
 .dock-item.active svg{color:var(--ui)}
@@ -217,7 +217,8 @@ html.glass[data-theme="light"]{
 }
 html.glass body{background:var(--wall);background-attachment:fixed}
 html.glass .card,html.glass .kpi,html.glass .set-group,html.glass .link-card,html.glass .search,html.glass .icon-btn,html.glass .filter:not([aria-pressed="true"]),html.glass .empty{box-shadow:var(--glass-light)}
-html.glass .dock{background:var(--glass-bg);border-color:var(--glass-border);box-shadow:var(--glass-light),0 10px 30px rgba(0,0,0,.4);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%)}
+html.glass .dock{background:rgba(28,28,30,.72);border-color:rgba(255,255,255,.14);box-shadow:var(--glass-light),0 10px 30px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(24px) saturate(115%);backdrop-filter:blur(24px) saturate(115%)}
+html.glass[data-theme="light"] .dock{background:rgba(255,255,255,.78);border-color:rgba(255,255,255,.95)}
 html.glass[data-theme="light"] .dock{box-shadow:var(--glass-light),0 10px 30px rgba(30,40,80,.16)}
 html.glass .dock-item.active{background:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
 html.glass[data-theme="light"] .dock-item.active{background:rgba(0,0,0,.06);box-shadow:none}
@@ -233,6 +234,26 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
 @keyframes os-wall-b{0%{transform:translate3d(28vw,-2vh,0)}50%{transform:translate3d(14vw,-20vh,0) scale(1.1)}100%{transform:translate3d(24vw,14vh,0) scale(.95)}}
 @keyframes os-wall-c{0%{transform:translate3d(-18vw,30vh,0)}50%{transform:translate3d(8vw,22vh,0) scale(1.1)}100%{transform:translate3d(-4vw,34vh,0) scale(.95)}}
 @keyframes os-wall-fade{0%{opacity:.75}50%{opacity:1}100%{opacity:.85}}
+
+/* ---------- computer: barra in alto al centro ---------- */
+@media(min-width:1100px){
+  .app{padding-top:24px;padding-bottom:48px}
+  .dock{top:18px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);max-width:none;width:auto;gap:var(--sp-2);padding:5px}
+  .dock-item{flex:none;flex-direction:row;gap:8px;min-height:40px;padding:0 18px;font-size:var(--fs-base)}
+  .dock-item svg{width:18px;height:18px}
+  .hdr{min-height:52px}
+  .kpis{grid-template-columns:repeat(3,minmax(0,220px))}
+  .toast{bottom:32px}
+  .page-wrap-note{display:none}
+}
+@media(hover:hover){
+  .card{transition:transform var(--dur),box-shadow var(--dur),border-color var(--dur)}
+  .card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ui) 45%,var(--border));box-shadow:0 10px 28px rgba(0,0,0,.25)}
+  .btn-amazon:hover{filter:brightness(1.08)}
+  .dock-item:hover{color:var(--text)}
+  .filter:hover{color:var(--text)}
+  .link-card:hover{border-color:color-mix(in srgb,var(--ui) 45%,var(--border))}
+}
 </style>
 <style id="alien-v1">
 /* ===== Alieno animato v1 — personaggio vivo che cammina, salta e si siede negli spazi liberi della pagina ===== */
@@ -726,7 +747,7 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
   /* ---------- misure ---------- */
   var S,W,H,AX,AY,HW;
   function measure(){
-    S=window.innerWidth<720?0.62:0.8;
+    S=window.innerWidth<720?0.56:0.78;
     W=100*S;H=180*S;AX=50*S;AY=150*S;HW=Math.round(27*S/0.62);
     root.style.width=W+'px';root.style.height=H+'px';
     svg.setAttribute('width',W);svg.setAttribute('height',H);
@@ -1110,6 +1131,7 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
     }else if(a==='float'){
       T.hipL=7;T.kneeL=14;T.hipR=-7;T.kneeR=-14;T.shL=78+6*Math.sin(t*3);T.elL=-18;T.shR=-78-6*Math.sin(t*3);T.elR=18;
       T.rot=4*Math.sin(t*2.4);T.eyeY=1.6;T.smile=0.6;T.ground=0;
+      if(st.perch&&st.perch.floor){T.shL=38+5*Math.sin(t*2);T.elL=-30;T.shR=-16;T.elR=10;T.head=-4;}
     }else if(a==='land'){
       T.hipL=T.hipR=-18;T.kneeL=T.kneeR=36;T.sy=0.88;T.sx=1.08;T.shL=50;T.shR=-50;
     }else if(a==='look'){
@@ -1119,7 +1141,7 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
     }
     if(st.surprise>0){T.eyeY-=1.5;}
     if(use3d){
-      if(a!=='walk'&&a!=='sit')T.yaw=(a==='crouch'||a==='air')?st.face*38:a==='float'?30*Math.sin(t*1.3):a==='wave'?0:st.face*16;
+      if(a!=='walk'&&a!=='sit')T.yaw=(a==='crouch'||a==='air')?st.face*38:a==='float'?(st.perch&&st.perch.floor?-48+8*Math.sin(t*1.1):30*Math.sin(t*1.3)):a==='wave'?0:st.face*16;
       if(a==='wave')T.headR=-9;
       if(a==='peek'){T.headP=24;T.head=st.face*3;}
       if(a==='crouch'){T.armPL=T.armPR=40;T.shL=14;T.shR=-14;}
@@ -1145,14 +1167,25 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
     if(key!==st.posKey){root.style.transform='translate3d('+x+'px,'+y+'px,0)';st.posKey=key;}
   }
   function perchPoint(p){
-    if(p.floor){var vw=window.innerWidth;return{x:Math.min(vw-HW-10,Math.max(HW+10,p.off)),y:hoverY(),ok:true};}
+    if(p.floor){if(p.hy==null)p.hy=hoverY();return{x:window.innerWidth-6,y:p.hy,ok:true};}
     if(!p.el.isConnected)return{ok:false};
     var r=p.el.getBoundingClientRect();
     if(!r.width||!r.height)return{ok:false};
     var x=r.left+Math.min(Math.max(p.off,HW+6),r.width-HW-6);
     return{x:x,y:r.top,ok:true};
   }
-  function hoverY(){var h=document.querySelector('.page.active .hdr'),t=topLimit();if(h){var r=h.getBoundingClientRect();if(r.bottom>t)t=r.bottom;}return t+standH()+8;}
+  function hoverY(){
+    var h=document.querySelector('.page.active .hdr'),t=topLimit();
+    if(h){var r=h.getBoundingClientRect();if(r.bottom>t)t=r.bottom;}
+    var vw=window.innerWidth,vh=window.innerHeight,x=vw-24,y0=t+standH()+8;
+    probing(true);
+    for(var y=y0;y<vh*0.7;y+=10){
+      var ok=true;
+      for(var dy=4;dy<standH();dy+=9){if(blocked(x,y-dy)||blocked(x-8,y-dy)){ok=false;break;}}
+      if(ok){probing(false);return y;}
+    }
+    probing(false);return y0;
+  }
   function floorPerch(){return{floor:true,off:window.innerWidth-HW-18};}
   function visibleAt(y){
     var tl=topLimit();
@@ -1162,7 +1195,7 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
   /* ---------- azioni ---------- */
   function settle(p,anim){
     st.perch=p;st.action=null;st.anim=anim||'land';st.grounded=1;
-    if(p.floor){st.anim='float';st.action=null;}
+    if(p.floor){st.anim='float';st.action=null;st.face=-1;}
     else if(anim!=='sit'){st.action={type:'pose',until:tNow+0.22,then:'stand'};}
     st.nextAt=tNow+1+Math.random()*2.2;
   }
@@ -1195,7 +1228,7 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
     st.idleCount++;
     var p=st.perch,r=Math.random();
     if(!p){relocate('beam');return;}
-    if(p.floor){if(r<0.6&&relocate('hop'))return;st.anim='float';st.look=Math.random()<0.4?(Math.random()<0.5?-1:1):0;st.nextAt=tNow+2+Math.random()*3;return;}
+    if(p.floor){if(r<0.6&&relocate('hop'))return;p.hy=null;st.face=-1;st.anim='float';st.look=Math.random()<0.4?(Math.random()<0.5?-1:1):0;st.nextAt=tNow+2+Math.random()*3;return;}
     var canStand=p.floor?true:(freeSpot(p.el,p.off)>=standH());
     if(st.anim==='sit'){
       if(tNow-st.sittingSince<4&&r<0.5){st.nextAt=tNow+1.5+Math.random()*2.5;st.look=r<0.25?(Math.random()<0.5?-1:1):0;return;}
