@@ -155,17 +155,25 @@ def main():
     except Exception:
         state = {'pubblicate': []}
     done = set(state.get('pubblicate', []))
-    errori = [c for c in grid_cards(doc, 'grid-errori-oggi') if c['id'] not in done]
-    offerte = sorted([c for c in grid_cards(doc, 'grid-main') if c['id'] not in done], key=lambda c: -c['pct'])[:MAX_OFFERTE]
+    tutte_err = grid_cards(doc, 'grid-errori-oggi')
+    tutte_off = grid_cards(doc, 'grid-main')
+    errori = [c for c in tutte_err if c['id'] not in done]
+    offerte = sorted([c for c in tutte_off if c['id'] not in done], key=lambda c: -c['pct'])[:MAX_OFFERTE]
+    # tutte le schede presenti ora contano come gia' viste: alla prossima modifica del sito
+    # (anche solo grafica) non vengono ripescate quelle vecchie, si pubblicano solo le nuove
+    vista = {c['id'] for c in tutte_err + tutte_off}
     if not errori and not offerte:
         print('Nessuna scheda nuova.')
+        if not DRY and not vista <= done:
+            state['pubblicate'] = sorted(done | vista)[-3000:]
+            json.dump(state, open(STATE, 'w'), indent=1)
         return
     for c in errori:
         send(c, True); done.add(c['id'])
     for c in offerte:
         send(c, False); done.add(c['id'])
     if not DRY:
-        state['pubblicate'] = sorted(done)[-3000:]
+        state['pubblicate'] = sorted(done | vista)[-3000:]
         json.dump(state, open(STATE, 'w'), indent=1)
     print('Pubblicate: %d errori, %d offerte' % (len(errori), len(offerte)))
 
