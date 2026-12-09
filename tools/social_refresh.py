@@ -58,7 +58,7 @@ script lo segnala all'inizio e alla fine con un errore DISTINTO
 ("verificato ma non salvato"), senza confonderlo con un fallimento di
 verifica; i token esistenti non vengono toccati.
 """
-import json, os, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
+import json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
 FB = 'https://graph.facebook.com/v26.0'
 TH = 'https://graph.threads.net'
@@ -107,20 +107,15 @@ def set_secret(name, value):
         return
     if not PAT:
         raise Fail('manca GH_SECRETS_PAT: non posso aggiornare i Secret (il GITHUB_TOKEN non puo\')')
-    fd, path = tempfile.mkstemp(prefix='gh-secret-')
-    try:
-        os.write(fd, value.encode())
-        os.close(fd)
-        env = dict(os.environ, GH_TOKEN=PAT)
-        r = subprocess.run(['gh', 'secret', 'set', name, '--repo', REPO, '--body-file', path],
-                           capture_output=True, text=True, env=env)
-        if r.returncode != 0:
-            raise Fail('gh secret set %s: %s' % (name, r.stderr.strip()))
-    finally:
-        try:
-            os.unlink(path)
-        except OSError:
-            pass
+    env = dict(os.environ, GH_TOKEN=PAT)
+    # Il valore passa su stdin: 'gh secret set' lo legge da stdin quando
+    # non si passa --body. Il flag --body-file non esiste sulle versioni
+    # di gh dei runner GitHub Actions (run #6: "unknown flag: --body-file"),
+    # e stdin evita anche di lasciare il token in un file temporaneo.
+    r = subprocess.run(['gh', 'secret', 'set', name, '--repo', REPO],
+                       input=value, capture_output=True, text=True, env=env)
+    if r.returncode != 0:
+        raise Fail('gh secret set %s: %s' % (name, r.stderr.strip()))
     print('Secret %s aggiornato.' % name)
 
 
