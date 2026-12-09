@@ -259,6 +259,13 @@ html[data-theme="light"] .dock{box-shadow:0 8px 24px rgba(30,40,80,.14)}
     -webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);mask-image:linear-gradient(to bottom,#000 55%,transparent)}
 }
 
+
+/* Safari colora barra di stato e zona sotto le barre con un colore pieno: le luci dello sfondo sfumano
+   verso quel colore vicino ai bordi, cosi' non si vede lo stacco */
+html.glass .wall-anim{-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 20vh,#000 calc(20vh + var(--safe-t) + 150px),#000 calc(100% - 20vh - 190px),transparent calc(100% - 20vh),transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent 0,transparent 20vh,#000 calc(20vh + var(--safe-t) + 150px),#000 calc(100% - 20vh - 190px),transparent calc(100% - 20vh),transparent 100%)}
+html.glass .dock-blur{background:linear-gradient(to top,color-mix(in srgb,var(--wall-solid) 75%,transparent),color-mix(in srgb,var(--wall-solid) 0%,transparent))}
+html.standalone.glass .wall-anim{-webkit-mask-image:none;mask-image:none}
 /* ---------- niente zoom, rimbalzi, selezione e lente indesiderati ---------- */
 html,body{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
