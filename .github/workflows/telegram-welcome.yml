@@ -1,14 +1,24 @@
 name: "Telegram: benvenuto e tasti"
 
-# Da avviare a mano: pubblica sul canale il messaggio di benvenuto con i tasti e lo fissa in alto.
+# Pubblica sul canale il messaggio di benvenuto con i tasti e lo fissa in alto,
+# poi imposta profilo del bot, descrizioni e foto di canale e gruppo, e fissa le regole nel gruppo.
+# Parte a mano da Actions, oppure quando cambia tools/telegram_setup.txt.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [tools/telegram_setup.txt]
 
 jobs:
   benvenuto:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Profilo del bot, canale e gruppo
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL || '@offertespaziali_it' }}
+        run: python3 tools/telegram_profile.py
       - name: Pubblica e fissa il messaggio di benvenuto
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
