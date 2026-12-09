@@ -6,18 +6,25 @@ prezzo di oggi, poi le offerte piu' scontate. Niente pubblicazione su salvo.grc.
 
 Come funziona (API ufficiali Meta, niente login manuale per ogni post):
   Instagram: account Professionale collegato alla Pagina Facebook
-    "Offerte Spaziali". Flusso Graph API in due passi: POST /{ig-id}/media
-    (contenitore) -> POST /{ig-id}/media_publish. Token: Page access token
-    (IG_PAGE_TOKEN, non scade) oppure derivato da IG_USER_TOKEN.
+    "Offerte Spaziali". Flusso Instagram API con Facebook Login, in due
+    passi: POST /{ig-id}/media (contenitore) -> POST /{ig-id}/media_publish.
+    Token: IG_USER_TOKEN (business-scoped, legato direttamente all'account
+    Instagram) + IG_USER_ID (17841409260785197), verificato con
+    GET /{ig-id}?fields=username. IG_PAGE_TOKEN, se presente, viene usato
+    al suo posto; NON serve: con Facebook Login for Business /me/accounts
+    restituisce 0 Pagine (atteso, non un errore) e la pubblicazione non
+    passa dalla Pagina.
   Threads: API Threads in due passi: POST /{threads-id}/threads (contenitore)
     -> POST /{threads-id}/threads_publish. Token: THREADS_ACCESS_TOKEN
     (long-lived, 60 giorni, rinnovato da tools/social_refresh.py).
 
 Variabili d'ambiente:
-  IG_USER_TOKEN        token utente Facebook long-lived (serve per trovare
-                       la Pagina e l'account Instagram collegato)
-  IG_PAGE_TOKEN        token della Pagina (opzionale: se manca viene derivato
-                       da IG_USER_TOKEN a ogni giro)
+  IG_USER_TOKEN        token utente Facebook long-lived (business-scoped:
+                       legato direttamente all'account Instagram; usato
+                       DIRETTAMENTE per pubblicare con IG_USER_ID)
+  IG_PAGE_TOKEN        token della Pagina (facoltativo: se presente viene
+                       usato al suo posto; NON serve con Facebook Login
+                       for Business)
   IG_USER_ID           id numerico dell'account Instagram (predef.
                        17841409260785197; se manca viene scoperto via API)
   IG_PAGE_ID           id numerico della Pagina Facebook (predef.
@@ -148,13 +155,12 @@ def poll_status(base, container_id, token, field):
 
 
 def resolve_ig():
-    """Trova (page_token, ig_id) da IG_USER_TOKEN, con fallback.
+    """ULTIMO fallback: trova (page_token, ig_id) via /me/accounts.
 
-    Match normale per username in /me/accounts; se il campo
-    instagram_business_account manca (capita anche con Pagina e Instagram
-    collegati), ripiega sulla Pagina per nome "Offerte Spaziali" o per ID
-    (IG_PAGE_ID) e verifica l'IG id con GET /{ig-id}?fields=username.
-    Stampa solo nomi/ID, MAI token."""
+    Con un token business-scoped /me/accounts restituisce 0 Pagine: e'
+    atteso, quindi questa funzione viene chiamata SOLO se IG_USER_ID non
+    e' noto o la verifica diretta fallisce. Non solleva: ritorna
+    (None, None) se non trova niente. Stampa solo nomi/ID, MAI token."""
     r = api('GET', '%s/me/accounts' % FB, {
         'fields': 'name,instagram_business_account{id,username},access_token',
         'limit': '100', 'access_token': IG_USER_TOKEN})
@@ -197,16 +203,34 @@ def verify_ig_id(page_token, ig_id):
 
 
 def publish_instagram(slides, caption):
-    """Ritorna l'id del post pubblicato. Solleva ApiError se fallisce."""
-    token = IG_PAGE_TOKEN
-    ig_id = IG_USER_ID
-    if not token or not ig_id:
+    """Ritorna l'id del post pubblicato. Solleva ApiError se fallisce.
+
+    Percorso principale (Facebook Login for Business): IG_USER_TOKEN +
+    IG_USER_ID, verificato con GET /{ig-id}?fields=username. Se
+    IG_PAGE_TOKEN e' presente viene usato al suo posto. La ricerca via
+    /me/accounts (resolve_ig) e' solo un ultimo fallback, mai bloccante
+    se IG_USER_ID e' noto: con token business-scoped /me/accounts
+    restituisce 0 Pagine ed e' atteso."""
+    token, ig_id = None, None
+    if IG_PAGE_TOKEN and IG_USER_ID:
+        token, ig_id = IG_PAGE_TOKEN, IG_USER_ID
+        print('Instagram: uso IG_PAGE_TOKEN + IG_USER_ID %s.' % ig_id)
+    elif IG_USER_TOKEN and IG_USER_ID:
+        if verify_ig_id(IG_USER_TOKEN, IG_USER_ID):
+            token, ig_id = IG_USER_TOKEN, IG_USER_ID
+            print('Instagram: uso IG_USER_TOKEN (business-scoped) + IG_USER_ID %s.' % ig_id)
+        else:
+            print('Instagram: verifica diretta fallita, provo il fallback /me/accounts.')
+    if not token:
         if not IG_USER_TOKEN:
-            raise ApiError('manca IG_USER_TOKEN: impossibile trovare Pagina e account Instagram')
+            raise ApiError('manca IG_USER_TOKEN: impossibile pubblicare su Instagram')
         token, ig_id = resolve_ig()
         if not token:
-            raise ApiError('nessuna Pagina con Instagram %s: controlla che Instagram sia Professionale e collegato alla Pagina Facebook (provati match per username, nome Pagina "%s" e ID %s)'
-                           % (IG_USERNAME, IG_PAGE_NAME, IG_PAGE_ID))
+            raise ApiError('nessuna Pagina con Instagram %s e IG_USER_ID non '
+                           'verificabile: /me/accounts restituisce 0 Pagine con '
+                           'token business-scoped (atteso); controlla che '
+                           'IG_USER_TOKEN sia valido e IG_USER_ID sia %s'
+                           % (IG_USERNAME, IG_USER_ID))
         if not verify_ig_id(token, ig_id):
             raise ApiError('IG id %s non verificato come %s' % (ig_id, IG_USERNAME))
     urls = [public_image_url(c['img']) for c in slides]

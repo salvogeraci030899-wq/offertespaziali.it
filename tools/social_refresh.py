@@ -11,8 +11,16 @@ Cosa rinnova:
       ?grant_type=fb_exchange_token&client_id=APP_ID&client_secret=APP_SECRET
       &fb_exchange_token=<token attuale>
     Il token vecchio resta valido fino alla sua scadenza originale, quindi
-    il rinnovo non interrompe le pubblicazioni. Poi deriva di nuovo il
-    Page token (IG_PAGE_TOKEN) da /me/accounts: i Page token non scadono.
+    il rinnovo non interrompe le pubblicazioni. Il token viene verificato
+    con GET /{IG_USER_ID}?fields=username usando il token stesso: se lo
+    username e' offertespaziali.it, il token e' buono e viene salvato.
+    ATTENZIONE: il token e' generato via Facebook Login for Business, quindi
+    e' un token "business-scoped" legato direttamente all'account Instagram:
+    /me/accounts NON e' il percorso giusto per lui e restituisce 0 Pagine
+    (atteso, non un errore). Per questo IG_PAGE_TOKEN NON serve piu' in
+    questo flusso: se non si riesce a derivarlo, il rinnovo NON fallisce;
+    la pubblicazione usa direttamente IG_USER_TOKEN + IG_USER_ID (vedi
+    tools/social_post.py).
   THREADS_ACCESS_TOKEN (Threads, long-lived, ~60 giorni):
     GET graph.threads.net/refresh_access_token
       ?grant_type=th_refresh_token&access_token=<token attuale>
@@ -39,14 +47,16 @@ Variabili d'ambiente:
   IG_PAGE_ID                     id Pagina Facebook (predef. 61597598932469)
   DRY_RUN=1                      verifica e stampa, non aggiorna Secret
 
-Se /me/accounts non restituisce l'instagram_business_account (capita anche
-con Pagina e Instagram collegati), lo script ripiega sulla Pagina per nome
-"Offerte Spaziali" o per ID (IG_PAGE_ID) e verifica l'IG id con
-GET /{ig-id}?fields=username. Il log diagnostico stampa quante Pagine
-trova /me/accounts e i loro nomi, mai i token.
-Se GH_SECRETS_PAT manca, i Secret non possono essere aggiornati: lo script
-lo segnala all'inizio e fallisce solo quando prova a scriverli, senza
-toccare i token esistenti.
+Se /me/accounts restituisce 0 Pagine e' atteso: il token e' business-scoped
+(Facebook Login for Business) e non vede le Pagine. Lo script NON cerca piu'
+la Pagina per rinnovare: verifica il token con GET /{IG_USER_ID}?fields=username
+e prova a derivare IG_PAGE_TOKEN solo come extra facoltativo (log diagnostico
+stampa quante Pagine trova /me/accounts e i loro nomi, mai i token); se non
+ci riesce, stampa che IG_PAGE_TOKEN resta vuoto ma non blocca nulla.
+Se GH_SECRETS_PAT manca, lo scambio e la verifica avvengono comunque: lo
+script lo segnala all'inizio e alla fine con un errore DISTINTO
+("verificato ma non salvato"), senza confonderlo con un fallimento di
+verifica; i token esistenti non vengono toccati.
 """
 import json, os, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 
@@ -114,65 +124,78 @@ def set_secret(name, value):
     print('Secret %s aggiornato.' % name)
 
 
-def find_page_and_ig(token):
-    """Trova Pagina + account Instagram con /me/accounts, con fallback.
+def verify_ig_token(token):
+    """Verifica che il token (business-scoped) appartenga all'IG atteso.
 
-    Il match normale e' per username dell'instagram_business_account, ma
-    in produzione /me/accounts a volte non restituisce il campo
-    instagram_business_account anche se Pagina e Instagram sono collegati
-    (verificato in Business Suite in entrambe le direzioni). Fallback, in
-    ordine: 1) Pagina per nome in /me/accounts; 2) Pagina per ID
-    (IG_PAGE_ID) con GET /{page-id}. L'IG id viene verificato con
-    GET /{ig-id}?fields=username. Ritorna (page_token, ig_id).
-    Stampa solo nomi/ID, MAI token."""
-    acc = api('GET', '%s/me/accounts' % FB, {
-        'fields': 'name,instagram_business_account{id,username},access_token',
-        'limit': '100', 'access_token': token})
+    GET /{IG_USER_ID}?fields=username con il token stesso; se fallisce,
+    prova GET /me?fields=id,username. Ritorna True solo se lo username
+    (o l'id) corrisponde. Stampa solo nomi/ID, MAI token."""
+    try:
+        me = api('GET', '%s/%s' % (FB, IG_USER_ID),
+                 {'fields': 'username', 'access_token': token})
+        ok = me.get('username') == IG_USERNAME
+        print('Instagram: verifica IG id %s -> username %s (%s)'
+              % (IG_USER_ID, me.get('username'), 'ok' if ok else 'NON CORRISPONDE'))
+        return ok
+    except Fail as e:
+        print('Instagram: verifica GET /%s fallita: %s (provo /me)' % (IG_USER_ID, e))
+    try:
+        me = api('GET', '%s/me' % FB,
+                 {'fields': 'id,username', 'access_token': token})
+        ok = me.get('username') == IG_USERNAME or str(me.get('id')) == IG_USER_ID
+        print('Instagram: verifica /me -> id %s, username %s (%s)'
+              % (me.get('id'), me.get('username'), 'ok' if ok else 'NON CORRISPONDE'))
+        return ok
+    except Fail as e:
+        print('Instagram: verifica /me fallita: %s' % e)
+        return False
+
+
+def try_derive_page_token(token):
+    """Extra facoltativo: prova a derivare IG_PAGE_TOKEN da /me/accounts.
+
+    Con un token business-scoped /me/accounts restituisce 0 Pagine: e'
+    atteso e NON e' un errore. Ritorna il Page token se trovato, altrimenti
+    None. Non solleva mai: il chiamante non deve fallire per questo."""
+    try:
+        acc = api('GET', '%s/me/accounts' % FB, {
+            'fields': 'name,instagram_business_account{id,username},access_token',
+            'limit': '100', 'access_token': token})
+    except Fail as e:
+        print('Instagram: /me/accounts non leggibile (%s): atteso con token '
+              'business-scoped, IG_PAGE_TOKEN resta vuoto.' % e)
+        return None
     pages = acc.get('data', [])
-    print('Instagram: /me/accounts trova %d Pagine.' % len(pages))
+    print('Instagram: /me/accounts trova %d Pagine (0 atteso con token '
+          'business-scoped).' % len(pages))
     for p in pages:
         ig = p.get('instagram_business_account') or {}
         print('Instagram: Pagina "%s" (id %s), IG collegato: %s'
               % (p.get('name'), p.get('id'), ig.get('username') or 'nessuno'))
-    for page in pages:
-        ig = page.get('instagram_business_account') or {}
-        if ig.get('username') == IG_USERNAME:
-            return page.get('access_token'), ig.get('id')
-    # Fallback 1: Pagina per nome nella lista (il suo access_token c'e' gia').
-    for page in pages:
-        if (page.get('name') or '').strip().lower() == IG_PAGE_NAME.lower():
-            print('Instagram: fallback per nome Pagina "%s".' % IG_PAGE_NAME)
-            return page.get('access_token'), IG_USER_ID
-    # Fallback 2: Pagina per ID, diretta.
+        if ig.get('username') == IG_USERNAME and p.get('access_token'):
+            return p.get('access_token')
+    for p in pages:
+        if (p.get('name') or '').strip().lower() == IG_PAGE_NAME.lower() and p.get('access_token'):
+            return p.get('access_token')
     if IG_PAGE_ID:
-        print('Instagram: fallback per ID Pagina %s.' % IG_PAGE_ID)
-        page = api('GET', '%s/%s' % (FB, IG_PAGE_ID), {
-            'fields': 'name,instagram_business_account{id,username},access_token',
-            'access_token': token})
-        ig = page.get('instagram_business_account') or {}
-        if page.get('access_token'):
-            return page.get('access_token'), ig.get('id') or IG_USER_ID
-    return None, None
-
-
-def verify_ig_id(page_token, ig_id):
-    """Verifica che l'IG id sia davvero l'account atteso (username)."""
-    if not ig_id:
-        return False
-    try:
-        me = api('GET', '%s/%s' % (FB, ig_id),
-                 {'fields': 'username', 'access_token': page_token})
-    except Fail as e:
-        print('Instagram: verifica IG id %s fallita: %s' % (ig_id, e))
-        return False
-    ok = me.get('username') == IG_USERNAME
-    print('Instagram: verifica IG id %s -> username %s (%s)'
-          % (ig_id, me.get('username'), 'ok' if ok else 'NON CORRISPONDE'))
-    return ok
+        for p in pages:
+            if str(p.get('id')) == IG_PAGE_ID and p.get('access_token'):
+                return p.get('access_token')
+    print('Instagram: IG_PAGE_TOKEN non derivabile: resta vuoto, ma NON '
+          'blocca la pubblicazione (usa IG_USER_TOKEN + IG_USER_ID).')
+    return None
 
 
 def refresh_instagram():
-    """Rinnova IG_USER_TOKEN e ri-deriva IG_PAGE_TOKEN. Ritorna (giorni, page_ok)."""
+    """Rinnova IG_USER_TOKEN (e, se possibile, IG_PAGE_TOKEN).
+
+    Flusso: fb_exchange_token -> debug_token (permessi) -> verifica
+    username IG con il token stesso. IG_PAGE_TOKEN e' solo un extra
+    facoltativo: se non derivabile, il rinnovo va avanti lo stesso.
+    Se GH_SECRETS_PAT manca, scambio e verifica avvengono comunque, ma il
+    nuovo token NON puo' essere salvato: lo script fallisce con un errore
+    distinto ("verificato ma non salvato"), non confondibile con una
+    verifica fallita. Ritorna i giorni di validita'."""
     if not IG_TOKEN:
         print('Instagram: IG_USER_TOKEN non configurato, salto.')
         return None
@@ -185,7 +208,7 @@ def refresh_instagram():
     if not new_token:
         raise Fail('Instagram: fb_exchange_token senza access_token: %s' % r)
     giorni = int(r.get('expires_in', 0)) // 86400
-    # Verifica: debug_token + /me/accounts (trova Pagina e account Instagram).
+    # Verifica: debug_token (permessi) + username IG con il token stesso.
     dbg = api('GET', '%s/debug_token' % FB, {
         'input_token': new_token, 'access_token': '%s|%s' % (APP_ID, APP_SECRET)})
     d = dbg.get('data') or {}
@@ -195,17 +218,25 @@ def refresh_instagram():
     mancanti = {'instagram_basic', 'instagram_content_publish', 'pages_show_list'} - scopes
     if mancanti:
         raise Fail('Instagram: al token mancano i permessi %s: rigeneralo con quei permessi' % sorted(mancanti))
-    page_token, ig_id = find_page_and_ig(new_token)
-    if not page_token:
-        raise Fail('Instagram: nessuna Pagina con Instagram %s dopo il rinnovo '
-                   '(niente match per username, nome Pagina "%s" o ID %s)'
-                   % (IG_USERNAME, IG_PAGE_NAME, IG_PAGE_ID))
-    if not verify_ig_id(page_token, ig_id):
-        raise Fail('Instagram: IG id %s non verificato come %s: '
-                   'controlla il collegamento Pagina-Instagram' % (ig_id, IG_USERNAME))
+    if not verify_ig_token(new_token):
+        raise Fail('Instagram: token rinnovato non verificato come %s '
+                   '(GET /%s o /me non corrispondono)' % (IG_USERNAME, IG_USER_ID))
+    page_token = try_derive_page_token(new_token)
+    if not DRY and not PAT:
+        raise Fail('Instagram: token rinnovato e VERIFICATO (valido circa %d giorni, '
+                   'username %s) MA NON SALVATO: manca GH_SECRETS_PAT, quindi il '
+                   'Secret IG_USER_TOKEN resta quello vecchio. Crea il Secret '
+                   'GH_SECRETS_PAT (passo 5) e rilancia: la verifica non e\' '
+                   'fallita, manca solo il salvataggio.' % (giorni, IG_USERNAME))
     set_secret('IG_USER_TOKEN', new_token)
-    set_secret('IG_PAGE_TOKEN', page_token)
-    print('Instagram: token rinnovato, valido circa %d giorni; IG id %s.' % (giorni, ig_id))
+    if page_token:
+        set_secret('IG_PAGE_TOKEN', page_token)
+        print('Instagram: token rinnovato, valido circa %d giorni; IG id %s; '
+              'IG_PAGE_TOKEN derivato e salvato.' % (giorni, IG_USER_ID))
+    else:
+        print('Instagram: token rinnovato, valido circa %d giorni; IG id %s; '
+              'IG_PAGE_TOKEN resta vuoto (non serve: la pubblicazione usa '
+              'IG_USER_TOKEN + IG_USER_ID).' % (giorni, IG_USER_ID))
     return giorni
 
 
@@ -242,8 +273,9 @@ def main():
         refresh_threads()
     except Fail as e:
         print('RINNOVO FALLITO: %s' % e)
-        print('Se il token era gia\' scaduto, il rinnovo automatico non puo\' recuperarlo:')
-        print('serve una nuova autorizzazione di Salvatore, vedi tools/SOCIAL_SETUP.md.')
+        if 'NON SALVATO' not in str(e):
+            print('Se il token era gia\' scaduto, il rinnovo automatico non puo\' recuperarlo:')
+            print('serve una nuova autorizzazione di Salvatore, vedi tools/SOCIAL_SETUP.md.')
         return 1
     print('Rinnovo completato.')
     return 0

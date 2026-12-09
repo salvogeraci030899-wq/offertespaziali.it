@@ -26,7 +26,7 @@ Repo → Settings → Secrets and variables → Actions → scheda **Secrets**
 | Nome | Tipo | Valore |
 |---|---|---|
 | `IG_USER_TOKEN` | Secret | Token utente Facebook long-lived (passo 3) |
-| `IG_PAGE_TOKEN` | Secret | Token della Pagina Facebook (lo riempie da solo il workflow di rinnovo al passo 3; se vuoto, lo script lo deriva a ogni pubblicazione) |
+| `IG_PAGE_TOKEN` | Secret (facoltativo) | Token della Pagina Facebook: **non serve** con Facebook Login for Business. Il workflow di rinnovo prova a derivarlo ma non fallisce se non ci riesce; la pubblicazione usa direttamente `IG_USER_TOKEN` + `IG_USER_ID` |
 | `THREADS_ACCESS_TOKEN` | Secret | Token Threads long-lived (passo 4) |
 | `META_APP_ID` | Secret | ID dell'app Meta (passo 2) |
 | `META_APP_SECRET` | Secret | Segreto dell'app Meta (passo 2) |
@@ -85,9 +85,17 @@ professionale e non pubblica niente: non c'è aggiramento.
    `IG_USER_TOKEN` del repo.
 5. Lancia a mano il workflow **Rinnova i token social** (repo → Actions →
    Rinnova i token social → Run workflow): lo script scambia il token
-   breve con uno long-lived da ~60 giorni, lo verifica, deriva il
-   token della Pagina e riempie da solo i Secret `IG_USER_TOKEN` e
-   `IG_PAGE_TOKEN`. Se la run è verde, Instagram è pronto.
+   breve con uno long-lived da ~60 giorni, lo verifica con
+   `debug_token` e con `GET /{IG_USER_ID}?fields=username` (deve
+   rispondere `offertespaziali.it`) e lo salva nel Secret `IG_USER_TOKEN`.
+   `IG_PAGE_TOKEN` **non serve**: il token è business-scoped (Facebook
+   Login for Business, legato direttamente all'account Instagram), quindi
+   `/me/accounts` restituisce 0 Pagine — è atteso, non un errore — e la
+   pubblicazione usa direttamente `IG_USER_TOKEN` + `IG_USER_ID`.
+   Se la run è verde, Instagram è pronto. Se va in rosso con
+   "verificato ma non salvato", manca solo `GH_SECRETS_PAT` (passo 5):
+   il token è stato scambiato e verificato, ma non salvato; crea il PAT
+   e rilancia.
 
 ## Passo 4 — Token Threads (~10 minuti, con due comandi da terminale)
 
@@ -156,26 +164,24 @@ serve un Personal Access Token, usato solo dal workflow di rinnovo.
   `tools/social_refresh.py`:
   - **Instagram**: scambia `IG_USER_TOKEN` con uno nuovo da ~60 giorni
     (`fb_exchange_token`, solo API, nessun login). Il token vecchio resta
-    valido fino alla sua scadenza, quindi nessun buco. Poi ri-deriva
-    `IG_PAGE_TOKEN` da `/me/accounts`: i Page token **non scadono**.
-    Se `/me/accounts` non restituisce l'`instagram_business_account`
-    (è successo anche con Pagina e Instagram collegati e verificati in
-    Business Suite), lo script ripiega sulla Pagina per nome
-    "Offerte Spaziali" o per ID (`IG_PAGE_ID`, predef.
-    `61597598932469`) e verifica l'account con
-    `GET /{ig-id}?fields=username` (`IG_USER_ID`, predef.
-    `17841409260785197`). Il log diagnostico stampa quante Pagine trova
-    `/me/accounts` e i loro nomi (mai i token), così un eventuale
-    fallimento è diagnosticabile. `IG_USER_ID` e `IG_PAGE_ID` si possono
-    anche impostare come variabili del repo, ma non serve: i valori
-    predefiniti negli script sono già quelli giusti.
+    valido fino alla sua scadenza, quindi nessun buco. Lo verifica con
+    `debug_token` (permessi) e con `GET /{IG_USER_ID}?fields=username`
+    usando il token stesso: se risponde `offertespaziali.it`, il token è
+    buono. **Niente più `/me/accounts` come percorso obbligatorio**: il
+    token è business-scoped (Facebook Login for Business) e
+    `/me/accounts` restituisce 0 Pagine — atteso, non un errore. Lo
+    script prova comunque a derivare `IG_PAGE_TOKEN` come extra
+    facoltativo e lo scrive nel log diagnostico (quante Pagine trova,
+    mai i token); se non ci riesce, stampa che resta vuoto ma non
+    blocca nulla, perché la pubblicazione usa direttamente
+    `IG_USER_TOKEN` + `IG_USER_ID` (predef. `17841409260785197`).
     Se `GH_SECRETS_PAT` manca (Secret non ancora creato, passo 5), lo
-    script lo segnala all'inizio e fallisce solo quando prova a scrivere
-    i Secret: i token esistenti non vengono toccati e il log lo dice
-    chiaramente, invece di fallire in modo ambiguo.
-    Ogni token nuovo viene verificato (`debug_token` + `/me/accounts`)
-    prima di sovrascrivere il Secret: se la verifica fallisce, il Secret
-    vecchio resta e il job va in rosso.
+    scambio e la verifica avvengono comunque: lo script fallisce con
+    un errore distinto, "token rinnovato e VERIFICATO ma NON SALVATO",
+    senza confonderlo con una verifica fallita; i token esistenti non
+    vengono toccati e il log lo dice chiaramente.
+    Ogni token nuovo viene verificato prima di sovrascrivere il Secret:
+    se la verifica fallisce, il Secret vecchio resta e il job va in rosso.
   - **Threads**: chiama `refresh_access_token` (`th_refresh_token`) e
     aggiorna `THREADS_ACCESS_TOKEN` (60 giorni dalla data del rinnovo).
     Il token deve avere almeno 24 ore: il giro settimanale lo garantisce.
