@@ -237,14 +237,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 .filters{overscroll-behavior-x:contain;touch-action:pan-x}
 
 /* ---------- app installata su iPhone: il contenuto parte sotto la sfocatura della barra di stato ---------- */
-html.standalone .app{padding-top:calc(var(--safe-t) + 30px);padding-bottom:calc(var(--dock-h) + var(--safe-b) + 28px)}
-/* barra delle sezioni attaccata al bordo inferiore, senza fascia vuota sotto */
-html.standalone .dock-blur{display:none}
-html.standalone .dock{left:0;right:0;bottom:0;max-width:none;margin:0;border-radius:24px 24px 0 0;border-width:1px 0 0;padding:8px 10px calc(var(--safe-b) + 6px);
-  background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:blur(26px) saturate(120%);backdrop-filter:blur(26px) saturate(120%);box-shadow:0 -6px 24px rgba(0,0,0,.25)}
-html.standalone.glass .dock{background:color-mix(in srgb,var(--wall-solid) 82%,transparent);border-color:var(--glass-border);box-shadow:var(--glass-light),0 -6px 24px rgba(0,0,0,.3)}
-html.standalone .dock-item{min-height:48px;border-radius:14px}
-html.standalone .toast{bottom:calc(var(--safe-b) + var(--dock-h) + 20px)}
+html.standalone .app{padding-top:calc(var(--safe-t) + 30px)}
 /* ---------- vetro ---------- */
 .wall-anim{display:none}
 html.glass{
