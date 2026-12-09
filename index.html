@@ -281,7 +281,7 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
 .al-part{fill:#f4f6fb;stroke:#a9b1c6;stroke-width:1.1}
 .alien .al-glowwrap{filter:drop-shadow(0 0 5px rgba(150,190,255,.45))}
 :root[data-theme="light"] .alien .al-glowwrap{filter:drop-shadow(0 1px 2px rgba(19,25,33,.25))}
-.al-beam{position:absolute;left:50%;bottom:30%;width:120%;height:340px;transform:translateX(-50%);background:linear-gradient(180deg,rgba(34,211,238,0),rgba(34,211,238,.22) 55%,rgba(167,139,250,.34));clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);opacity:0;pointer-events:none;filter:blur(1px)}
+.al-beam{position:absolute;left:50%;bottom:30%;width:120%;height:110px;transform:translateX(-50%);background:linear-gradient(180deg,rgba(34,211,238,0),rgba(34,211,238,.22) 55%,rgba(167,139,250,.34));clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);opacity:0;pointer-events:none;filter:blur(1px)}
 @media (prefers-reduced-motion:reduce){</style>
 </head>
 <body>
@@ -777,11 +777,26 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
   safeProbe.style.cssText='position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none';
   document.body.appendChild(safeProbe);
   function safeBottom(){return safeProbe.offsetHeight||0;}
+  var safeTopProbe=document.createElement('div');
+  safeTopProbe.style.cssText='position:fixed;left:0;top:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';
+  document.body.appendChild(safeTopProbe);
+  // limiti dello schermo: l'alieno non esce mai dai bordi, non va sotto la barra di stato ne' sopra la barra delle sezioni
   function topLimit(){
-    if(!toolbar)return 0;
-    var r=toolbar.getBoundingClientRect();
-    return r.top<=1&&r.bottom>0?r.bottom:0;
+    var t=(safeTopProbe.offsetHeight||0)+4;
+    if(toolbar){var r=toolbar.getBoundingClientRect();if(r.top<=1&&r.bottom>t)t=r.bottom;}
+    var dk=document.querySelector('.dock');
+    if(dk){var q=dk.getBoundingClientRect();if(q.height&&q.top<90&&q.bottom+6>t)t=q.bottom+6;}
+    return t;
   }
+  function bottomLimit(){
+    var b=window.innerHeight-safeBottom()-4;
+    var dk=document.querySelector('.dock');
+    if(dk){var q=dk.getBoundingClientRect();if(q.height&&q.top>=90&&q.top-6<b)b=q.top-6;}
+    return b;
+  }
+  function headH(){return st.anim==='sit'?sitH():standH();}
+  function clampX(x){var m=HW+10;return Math.min(window.innerWidth-m,Math.max(m,x));}
+  function clampY(y){var lo=topLimit()+headH(),hi=bottomLimit();return Math.min(hi,Math.max(lo,y));}
 
   /* ---------- ricerca degli spazi liberi ---------- */
   var BLOCK='.toolbar,.dock,.toast,a,button,input,select,textarea,label,summary,img,picture,video,canvas,iframe,[role="button"]';
@@ -849,7 +864,7 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
       if(SKIP_TAG[el.tagName]||el instanceof SVGElement)continue;
       var r=el.getBoundingClientRect();
       if(r.width<70||r.height<14)continue;
-      if(r.top<tl+need||r.top>vh-24)continue;
+      if(r.top<tl+need||r.top>bottomLimit())continue;
       var dup=false;
       for(var k=0;k<edges.length;k++){var q=edges[k];if(Math.abs(q[0]-r.top)<3&&q[1]<r.right&&q[2]>r.left){dup=true;break;}}
       if(dup)continue;
@@ -1173,7 +1188,8 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
   var tNow=0;
   function now(){return performance.now()/1000;}
 
-  function placeFixed(vx,vy){
+  function placeFixed(vx,vy,free){
+    if(!free){vx=clampX(vx);vy=clampY(vy);}
     if(!root.classList.contains('fixed'))root.classList.add('fixed');
     var x=f1(vx-AX),y=f1(vy-AY),key='f'+x+','+y;
     if(key!==st.posKey){root.style.transform='translate3d('+x+'px,'+y+'px,0)';st.posKey=key;}
@@ -1184,7 +1200,7 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
     if(key!==st.posKey){root.style.transform='translate3d('+x+'px,'+y+'px,0)';st.posKey=key;}
   }
   function perchPoint(p){
-    if(p.floor){if(p.hy==null)p.hy=hoverY();return{x:window.innerWidth-6,y:p.hy,ok:true};}
+    if(p.floor){if(p.hy==null)p.hy=hoverY();return{x:window.innerWidth-HW-12,y:p.hy,ok:true};}
     if(!p.el.isConnected)return{ok:false};
     var r=p.el.getBoundingClientRect();
     if(!r.width||!r.height)return{ok:false};
@@ -1194,11 +1210,11 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
   function hoverY(){
     var h=document.querySelector('.page.active .hdr'),t=topLimit();
     if(h){var r=h.getBoundingClientRect();if(r.bottom>t)t=r.bottom;}
-    var vw=window.innerWidth,vh=window.innerHeight,x=vw-24,y0=t+standH()+8;
+    var vw=window.innerWidth,vh=window.innerHeight,x=vw-HW-12,y0=t+standH()+8;
     probing(true);
     for(var y=y0;y<vh*0.7;y+=10){
       var ok=true;
-      for(var dy=4;dy<standH();dy+=9){if(blocked(x,y-dy)||blocked(x-8,y-dy)){ok=false;break;}}
+      for(var dy=4;dy<standH();dy+=9){if(blocked(x-HW,y-dy)||blocked(x,y-dy)||blocked(x+HW,y-dy)){ok=false;break;}}
       if(ok){probing(false);return y;}
     }
     probing(false);return y0;
@@ -1224,7 +1240,7 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
   function beamTo(p){
     var a=perchPoint(p);if(!a.ok)p=floorPerch(),a=perchPoint(p);
     st.perch=null;st.anim='float';st.grounded=0;
-    st.action={type:'beam',p:p,t0:tNow,dur:1.25,fy:Math.max(topLimit(),0)-24};
+    st.action={type:'beam',p:p,t0:tNow,dur:1.25,fy:Math.min(a.y,topLimit()+standH()+2)};
     st.vx=a.x;st.vy=st.action.fy;
   }
   function walkTo(off){
@@ -1319,10 +1335,15 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
     if(p.floor)placeFixed(pt.x,pt.y);
     else placeAbs(pt.x+window.scrollX,pt.y+window.scrollY);
     var idle=tNow-st.lastScroll>0.65;
-    if(!visibleAt(pt.y)||(!p.floor&&pt.y<topLimit()+8)){
-      if(idle)relocate('beam');
+    if(!p.floor&&(pt.y-headH()<topLimit()||pt.y>bottomLimit()||pt.x<HW+10||pt.x>window.innerWidth-HW-10)){
+      // il suo posto esce dallo schermo: resta aggrappato al bordo finche' non smetti di scorrere
+      if(!st.clamped){st.clamped=true;st.prevAnim=st.anim==='walk'?'stand':st.anim;st.action=null;}
+      st.anim='float';st.grounded=0;
+      placeFixed(pt.x,pt.y);st.vx=clampX(pt.x);st.vy=clampY(pt.y);
+      if(idle){st.clamped=false;relocate('beam');}
       return;
     }
+    if(st.clamped){st.clamped=false;st.anim=st.prevAnim||'stand';}
     if(p.floor&&idle&&tNow>st.nextAt&&!st.action){decide();return;}
     if(!st.action&&idle&&tNow>st.nextAt)decide();
   }
@@ -1372,7 +1393,7 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
       return;
     }
     tNow=now();
-    placeFixed(-200,-200);
+    placeFixed(-200,-200,true);
     setTimeout(function(){tNow=now();relocate('beam');requestAnimationFrame(frame);},500);
   }
   if(document.readyState==='complete')start();else window.addEventListener('load',start);
