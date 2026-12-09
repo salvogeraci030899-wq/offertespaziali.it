@@ -40,7 +40,7 @@ jobs:
         git config user.name "offertespaziali-bot"
         git config user.email "actions@users.noreply.github.com"
         git add img/social/
-         git commit -m "Social: immagini con prezzi del $(date +%F)"
+        git commit -m "Social: immagini con prezzi del $(date +%F)"        
         for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
        fi
       - name: Pubblica su Instagram e Threads
