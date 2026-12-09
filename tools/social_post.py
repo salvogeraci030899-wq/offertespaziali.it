@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+"""Pubblica ogni giorno su Instagram e Threads le schede nuove di index.html.
+
+Un post al giorno, in carosello (fino a MAX_SLIDES foto): prima gli errori di
+prezzo di oggi, poi le offerte piu' scontate. Niente pubblicazione su salvo.grc.
+
+Come funziona (API ufficiali Meta, niente login manuale per ogni post):
+  Instagram: account Professionale collegato alla Pagina Facebook
+    "Offerte Spaziali". Flusso Graph API in due passi: POST /{ig-id}/media
+    (contenitore) -> POST /{ig-id}/media_publish. Token: Page access token
+    (IG_PAGE_TOKEN, non scade) oppure derivato da IG_USER_TOKEN.
+  Threads: API Threads in due passi: POST /{threads-id}/threads (contenitore)
+    -> POST /{threads-id}/threads_publish. Token: THREADS_ACCESS_TOKEN
+    (long-lived, 60 giorni, rinnovato da tools/social_refresh.py).
+
+Variabili d'ambiente:
+  IG_USER_TOKEN        token utente Facebook long-lived (serve per trovare
+                       la Pagina e l'account Instagram collegato)
+  IG_PAGE_TOKEN        token della Pagina (opzionale: se manca viene derivato
+                       da IG_USER_TOKEN a ogni giro)
+  IG_USER_ID           id numerico dell'account Instagram (opzionale:
+                       se manca viene scoperto via API)
+  IG_USERNAME          nome utente Instagram atteso (predef. offertespaziali.it)
+  THREADS_ACCESS_TOKEN token Threads long-lived
+  THREADS_USER_ID      id numerico dell'account Threads (opzionale)
+  SITE_URL             indirizzo del sito (predef. GitHub Pages)
+  MAX_SLIDES           quante foto al massimo nel carosello (predef. 6)
+  DRY_RUN=1            stampa slide e testi senza chiamare Meta
+Lo stato delle schede gia' pubblicate sta in tools/social_state.json
+(separato per Instagram e Threads: se un social fallisce, l'altro riprova
+il giorno dopo).
+"""
+import json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from site_cards import load_cards, public_image_url, SITE as DEFAULT_SITE
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STATE = os.path.join(ROOT, 'tools', 'social_state.json')
+FB = 'https://graph.facebook.com/v26.0'
+TH = 'https://graph.threads.net/v1.0'
+SITE = os.environ.get('SITE_URL', DEFAULT_SITE).strip().rstrip('/') + '/'
+SITE_SHORT = SITE.replace('https://', '').rstrip('/')
+IG_USER_TOKEN = os.environ.get('IG_USER_TOKEN', '').strip()
+IG_PAGE_TOKEN = os.environ.get('IG_PAGE_TOKEN', '').strip()
+IG_USER_ID = os.environ.get('IG_USER_ID', '').strip()
+IG_USERNAME = os.environ.get('IG_USERNAME', 'offertespaziali.it').strip()
+TH_TOKEN = os.environ.get('THREADS_ACCESS_TOKEN', '').strip()
+TH_USER_ID = os.environ.get('THREADS_USER_ID', '').strip()
+MAX_SLIDES = int(os.environ.get('MAX_SLIDES', '6'))
+DRY = os.environ.get('DRY_RUN') == '1'
+
+
+class ApiError(Exception):
+    pass
+
+
+def api(method, url, params=None, timeout=60):
+    """Chiamata Meta (GET o POST form). Ritorna il JSON, o solleva ApiError."""
+    data = None
+    headers = {'User-Agent': 'offertespaziali-social/1.0'}
+    if method == 'POST':
+        data = urllib.parse.urlencode(params or {}).encode()
+        headers['Content-Type'] = 'application/x-www-form-urlencoded'
+    elif params:
+        url += ('&' if '?' in url else '?') + urllib.parse.urlencode(params)
+    last = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, data=data, headers=headers, method=method)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read() or b'{}')
+        except urllib.error.HTTPError as e:
+            try:
+                last = json.loads(e.read() or b'{}')
+            except Exception:
+                last = {'error': {'message': 'HTTP %d' % e.code}}
+            err = (last.get('error') or {})
+            if e.code in (429, 500, 502, 503) and attempt < 2:
+                time.sleep(10 * (attempt + 1))
+                continue
+            raise ApiError('%s %s' % (e.code, err.get('message', last)))
+        except urllib.error.URLError as e:
+            last = e
+            if attempt < 2:
+                time.sleep(10 * (attempt + 1))
+                continue
+            raise ApiError('rete: %s' % e)
+    raise ApiError(str(last))
+
+
+def short(titolo, n=60):
+    t = (titolo or '').strip()
+    return t if len(t) <= n else t[:n - 1].rstrip() + '…'
+
+
+def ig_caption(slides, errori):
+    head = '🚨 Errori di prezzo di oggi su Amazon ⚡' if errori else '🛸 Offerte del giorno su Amazon ⚡'
+    lines = [head, '']
+    for i, c in enumerate(slides, 1):
+        riga = '%d. %s: %s' % (i, short(c['titolo']), c['prezzo'])
+        if c['prima']:
+            riga += ' invece di %s' % c['prima']
+        if c['sconto']:
+            riga += ' (%s)' % c['sconto']
+        lines.append(riga)
+    lines += ['', '⚠️ Prezzi verificati oggi: controlla il prezzo su Amazon prima di acquistare, possono cambiare in fretta.',
+              '🔗 Tutte le offerte: %s' % SITE_SHORT,
+              '#offerte #erroridiprezzo #amazon #sconti']
+    txt = '\n'.join(lines)
+    return txt[:2200]
+
+
+def th_text(slides, errori):
+    head = '🚨 Errori di prezzo oggi ⚡' if errori else '🛸 Offerte del giorno ⚡'
+    lines = [head]
+    for c in slides[:3]:
+        riga = '%s: %s' % (short(c['titolo'], 45), c['prezzo'])
+        if c['sconto']:
+            riga += ' (%s)' % c['sconto']
+        lines.append(riga)
+    lines.append('Tutte le offerte: %s' % SITE)
+    txt = '\n'.join(lines)
+    # Threads: max 500 caratteri. Togli slide finche' ci sta.
+    while len(txt) > 500 and len(lines) > 3:
+        del lines[2]
+        txt = '\n'.join(lines)
+    return txt[:500]
+
+
+def poll_status(base, container_id, token, field):
+    """Aspetta che il contenitore sia FINISHED (max ~2 minuti)."""
+    for _ in range(12):
+        r = api('GET', '%s/%s' % (base, container_id),
+                {'fields': field, 'access_token': token})
+        st = r.get(field) or r.get('status') or r.get('status_code')
+        if st == 'FINISHED':
+            return
+        if st in ('ERROR', 'EXPIRED'):
+            raise ApiError('contenitore %s: %s' % (container_id, st))
+        time.sleep(10)
+    raise ApiError('contenitore %s: ancora in elaborazione dopo 2 minuti' % container_id)
+
+
+def publish_instagram(slides, caption):
+    """Ritorna l'id del post pubblicato. Solleva ApiError se fallisce."""
+    token = IG_PAGE_TOKEN
+    ig_id = IG_USER_ID
+    if not token or not ig_id:
+        if not IG_USER_TOKEN:
+            raise ApiError('manca IG_USER_TOKEN: impossibile trovare Pagina e account Instagram')
+        r = api('GET', '%s/me/accounts' % FB, {
+            'fields': 'instagram_business_account{id,username},access_token',
+            'limit': '100', 'access_token': IG_USER_TOKEN})
+        found = None
+        for page in r.get('data', []):
+            ig = page.get('instagram_business_account') or {}
+            if ig.get('username') == IG_USERNAME:
+                found = (page.get('access_token'), ig.get('id'))
+                break
+        if not found:
+            raise ApiError('nessuna Pagina con Instagram %s: controlla che Instagram sia Professionale e collegato alla Pagina Facebook' % IG_USERNAME)
+        token = token or found[0]
+        ig_id = ig_id or found[1]
+    urls = [public_image_url(c['img']) for c in slides]
+    if len(urls) == 1:
+        cont = api('POST', '%s/%s/media' % (FB, ig_id),
+                   {'image_url': urls[0], 'caption': caption, 'access_token': token})
+        poll_status(FB, cont['id'], token, 'status_code')
+        pub = api('POST', '%s/%s/media_publish' % (FB, ig_id),
+                  {'creation_id': cont['id'], 'access_token': token})
+        return pub.get('id')
+    children = []
+    for u in urls:
+        cont = api('POST', '%s/%s/media' % (FB, ig_id),
+                   {'image_url': u, 'is_carousel_item': 'true', 'access_token': token})
+        children.append(cont['id'])
+    for cid in children:
+        poll_status(FB, cid, token, 'status_code')
+    parent = api('POST', '%s/%s/media' % (FB, ig_id),
+                 {'media_type': 'CAROUSEL', 'children': ','.join(children),
+                  'caption': caption, 'access_token': token})
+    poll_status(FB, parent['id'], token, 'status_code')
+    pub = api('POST', '%s/%s/media_publish' % (FB, ig_id),
+              {'creation_id': parent['id'], 'access_token': token})
+    return pub.get('id')
+
+
+def publish_threads(slides, text):
+    """Ritorna l'id del post pubblicato. Solleva ApiError se fallisce."""
+    if not TH_TOKEN:
+        raise ApiError('manca THREADS_ACCESS_TOKEN')
+    th_id = TH_USER_ID
+    if not th_id:
+        me = api('GET', '%s/me' % TH, {'fields': 'id,username', 'access_token': TH_TOKEN})
+        th_id = me.get('id')
+        if not th_id:
+            raise ApiError('token Threads non valido (GET /me senza id)')
+    urls = [public_image_url(c['img']) for c in slides]
+    if len(urls) == 1:
+        cont = api('POST', '%s/%s/threads' % (TH, th_id),
+                   {'media_type': 'IMAGE', 'image_url': urls[0],
+                    'text': text, 'access_token': TH_TOKEN})
+        poll_status(TH, cont['id'], TH_TOKEN, 'status')
+        pub = api('POST', '%s/%s/threads_publish' % (TH, th_id),
+                  {'creation_id': cont['id'], 'access_token': TH_TOKEN})
+        return pub.get('id')
+    children = []
+    for u in urls:
+        cont = api('POST', '%s/%s/threads' % (TH, th_id),
+                   {'media_type': 'IMAGE', 'image_url': u,
+                    'is_carousel_item': 'true', 'access_token': TH_TOKEN})
+        children.append(cont['id'])
+    for cid in children:
+        poll_status(TH, cid, TH_TOKEN, 'status')
+    parent = api('POST', '%s/%s/threads' % (TH, th_id),
+                 {'media_type': 'CAROUSEL', 'children': ','.join(children),
+                  'text': text, 'access_token': TH_TOKEN})
+    poll_status(TH, parent['id'], TH_TOKEN, 'status')
+    pub = api('POST', '%s/%s/threads_publish' % (TH, th_id),
+              {'creation_id': parent['id'], 'access_token': TH_TOKEN})
+    return pub.get('id')
+
+
+def pick_slides(errori, offerte, done, limit):
+    """Slide per un social: errori prima, poi offerte; solo quelle non ancora
+    pubblicate SU QUEL social e con immagine pubblica."""
+    slides = []
+    for c in errori + offerte:
+        if c['id'] in done:
+            continue
+        if public_image_url(c['img']):
+            slides.append(c)
+        if len(slides) >= limit:
+            break
+    return slides
+
+
+def main():
+    cards = load_cards()
+    try:
+        state = json.load(open(STATE))
+    except Exception:
+        state = {'instagram': [], 'threads': []}
+    done_ig = set(state.get('instagram', []))
+    done_th = set(state.get('threads', []))
+    errori = [c for c in cards['errori_oggi']]
+    offerte = sorted(cards['offerte'], key=lambda c: -c['pct'])
+    slides_ig = pick_slides(errori, offerte, done_ig, MAX_SLIDES)
+    slides_th = pick_slides(errori, offerte, done_th, MAX_SLIDES)
+    if not slides_ig and not slides_th:
+        print('Nessuna scheda nuova per i social.')
+        return 0
+    if DRY:
+        for nome, slides in (('INSTAGRAM', slides_ig), ('THREADS', slides_th)):
+            ha_errori = any(c['errore'] for c in slides)
+            txt = ig_caption(slides, ha_errori) if nome == 'INSTAGRAM' else th_text(slides, ha_errori)
+            print('--- %s: %d slide ---' % (nome, len(slides)))
+            for c in slides:
+                print('- %s | %s | %s | %s' % (c['titolo'], c['prezzo'], c['sconto'], public_image_url(c['img'])))
+            print('--- %s testo (%d caratteri) ---\n%s' % (nome, len(txt), txt))
+        print('DRY RUN: niente pubblicato.')
+        return 0
+    if not IG_USER_TOKEN and not IG_PAGE_TOKEN and not TH_TOKEN:
+        print('Token social non configurati (IG_USER_TOKEN / THREADS_ACCESS_TOKEN): niente da fare.')
+        print('Vedi tools/SOCIAL_SETUP.md per la configurazione.')
+        return 0
+    risultati, falliti = {}, False
+    if (IG_USER_TOKEN or IG_PAGE_TOKEN) and slides_ig:
+        try:
+            pid = publish_instagram(slides_ig, ig_caption(slides_ig, any(c['errore'] for c in slides_ig)))
+            risultati['instagram'] = 'pubblicato %s' % pid
+            state['instagram'] = sorted(done_ig | {c['id'] for c in slides_ig})
+        except ApiError as e:
+            risultati['instagram'] = 'ERRORE: %s' % e
+            falliti = True
+    elif not slides_ig:
+        risultati['instagram'] = 'niente di nuovo'
+    else:
+        risultati['instagram'] = 'saltato (token non configurato)'
+    if TH_TOKEN and slides_th:
+        try:
+            pid = publish_threads(slides_th, th_text(slides_th, any(c['errore'] for c in slides_th)))
+            risultati['threads'] = 'pubblicato %s' % pid
+            state['threads'] = sorted(done_th | {c['id'] for c in slides_th})
+        except ApiError as e:
+            risultati['threads'] = 'ERRORE: %s' % e
+            falliti = True
+    elif not slides_th:
+        risultati['threads'] = 'niente di nuovo'
+    else:
+        risultati['threads'] = 'saltato (token non configurato)'
+    json.dump(state, open(STATE, 'w'), indent=1)
+    for k, v in risultati.items():
+        print('%s: %s' % (k.capitalize(), v))
+    return 1 if falliti else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

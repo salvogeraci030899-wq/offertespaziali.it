@@ -54,3 +54,15 @@ Quando `index.html` cambia, l'azione «Pubblica su Telegram» pubblica sul canal
 - Link sempre diretti al prodotto: `https://www.amazon.it/dp/ASIN`.
 - Immagini: usa l'URL di Amazon (`m.media-amazon.com/...`). **Non salvare copie delle foto dei prodotti nel repo.**
 - Nel testo «Prezzo verificato il …» scrivi anche l'ora: «Prezzo verificato il 9 dicembre 2026 alle 18:30».
+
+## Social (Instagram e Threads)
+
+Ogni giorno alle 09:00 il workflow «Pubblica sui social» (`.github/workflows/social.yml`)
+pubblica su Instagram e Threads offertespaziali.it le schede nuove di `index.html`
+(errori di prezzo di oggi + offerte più scontate, max 6 foto in carosello).
+Lo stato sta in `tools/social_state.json` (separato per social, come
+`tools/telegram_state.json` per Telegram). I token sono solo Secret del repo
+e si rinnovano da soli ogni domenica con «Rinnova i token social»
+(`tools/social_refresh.py`): non mettere mai token in file, commit o log.
+Guida completa e passaggi per Salvatore in `tools/SOCIAL_SETUP.md`.
+Il workflow accetta `dry_run=true` per provare senza pubblicare niente.
