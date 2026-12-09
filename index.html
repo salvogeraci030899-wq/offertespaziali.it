@@ -273,7 +273,7 @@ html.standalone.glass .wall-anim{-webkit-mask-image:none;mask-image:none}
 
 /* Safari 26 prende il colore della zona sotto le sue barre dagli elementi fissi sul bordo: una sottile
    striscia a tinta piena (stesso colore della pagina) su ogni bordo, che cambia insieme al tema */
-.edge-tint{position:fixed;left:0;right:0;height:2px;z-index:57;pointer-events:none;background-color:var(--bg)}
+.edge-tint{position:fixed;left:0;right:0;height:3px;z-index:58;pointer-events:none;background-color:var(--bg)}
 .edge-tint.t{top:0}.edge-tint.b{bottom:0}
 html.glass .edge-tint{background-color:var(--wall-solid)}
 html.standalone .edge-tint{display:none}
@@ -1740,7 +1740,10 @@ html.glass-anim .wall-anim{background:var(--wall-solid)}
     d.setAttribute('data-color',pref.colore);
     d.classList.toggle('glass',pref.vetro!=='off');d.classList.toggle('glass-anim',pref.vetro==='anim');
     var tc=$('theme-color');if(tc)tc.setAttribute('content',dark?'#000000':(pref.vetro==='off'?'#f2f2f7':'#eef0f6'));
-    each(document.querySelectorAll('.edge-tint'),function(e){e.style.display='none';void e.offsetHeight;e.style.display='';});
+    // Safari 26 rilegge il colore delle sue barre solo quando un elemento fisso sul bordo compare o sparisce:
+    // tolgo le due strisce e le rimetto nuove al frame successivo, con il colore del nuovo tema
+    (function(){var old=document.querySelectorAll('.edge-tint');each(old,function(e){e.remove();});
+      requestAnimationFrame(function(){requestAnimationFrame(function(){['t','b'].forEach(function(k){var e=document.createElement('div');e.className='edge-tint '+k;e.setAttribute('aria-hidden','true');document.body.appendChild(e);});});});})();
     if(tc&&tc.parentNode){var n=tc.cloneNode();tc.parentNode.replaceChild(n,tc);}
     each(document.querySelectorAll('#seg-tema button'),function(b){b.classList.toggle('active',b.getAttribute('data-v')===pref.tema);});
     each(document.querySelectorAll('#seg-vetro button'),function(b){b.classList.toggle('active',b.getAttribute('data-v')===pref.vetro);});
