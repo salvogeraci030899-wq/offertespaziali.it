@@ -196,6 +196,17 @@ html[data-theme="light"] .dock{box-shadow:0 8px 24px rgba(30,40,80,.14)}
 .toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + var(--dock-h) + 24px);transform:translateX(-50%);z-index:70;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--r-pill);padding:10px 16px;font-size:var(--fs-md);font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap}
 .toast[hidden]{display:none}
 
+
+/* ---------- sfocatura sotto la barra ---------- */
+.dock-blur{position:fixed;left:0;right:0;bottom:0;height:calc(var(--dock-h) + var(--safe-b) + 44px);z-index:55;pointer-events:none;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  background:linear-gradient(to top,color-mix(in srgb,var(--bg) 70%,transparent),color-mix(in srgb,var(--bg) 0%,transparent));
+  -webkit-mask-image:linear-gradient(to top,#000 55%,transparent);mask-image:linear-gradient(to top,#000 55%,transparent)}
+.dock{-webkit-backdrop-filter:blur(24px) saturate(115%);backdrop-filter:blur(24px) saturate(115%);background:color-mix(in srgb,var(--surface) 78%,transparent)}
+@media(min-width:1100px){
+  .dock-blur{top:0;bottom:auto;height:96px;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 70%,transparent),color-mix(in srgb,var(--bg) 0%,transparent));
+    -webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);mask-image:linear-gradient(to bottom,#000 55%,transparent)}
+}
 /* ---------- vetro ---------- */
 .wall-anim{display:none}
 html.glass{
@@ -668,6 +679,7 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
     </div>
   </section>
 </main>
+<div class="dock-blur" aria-hidden="true"></div>
 <nav class="dock" aria-label="Sezioni">
   <button class="dock-item active" type="button" data-go="oggi" aria-current="page"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Oggi</span></button>
   <button class="dock-item" type="button" data-go="offerte"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Offerte</span></button>
