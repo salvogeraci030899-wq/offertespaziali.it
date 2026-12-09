@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="description" content="Offerte Amazon ed errori di prezzo verificati ogni giorno."/>
 <script>(function(){var d=document.documentElement,t='auto',g='anim',c='viola';try{var ls=window.localStorage;t=ls.getItem('os-tema')||ls.getItem('offerte-tema')||'auto';g=ls.getItem('os-vetro')||'anim';c=ls.getItem('os-colore')||'viola';}catch(e){}
-var dark=t==='dark'||(t==='auto'&&!(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches));d.setAttribute('data-theme',dark?'dark':'light');d.style.colorScheme=dark?'dark':'light';d.setAttribute('data-color',c);if(g==='on'||g==='anim')d.classList.add('glass');if(g==='anim')d.classList.add('glass-anim');})();</script>
+var dark=t==='dark'||(t==='auto'&&!(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches));d.setAttribute('data-theme',dark?'dark':'light');d.style.colorScheme=dark?'dark':'light';d.setAttribute('data-color',c);if(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))d.classList.add('standalone');if(g==='on'||g==='anim')d.classList.add('glass');if(g==='anim')d.classList.add('glass-anim');})();</script>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png"/>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"/>
@@ -235,6 +235,10 @@ img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
 a,button,.card,.dock-item,.filter{touch-action:manipulation;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .filters{overscroll-behavior-x:contain;touch-action:pan-x}
+
+/* ---------- app installata su iPhone: il contenuto parte sotto la sfocatura della barra di stato ---------- */
+@media (display-mode:standalone){.app{padding-top:calc(var(--safe-t) + 52px)}}
+html.standalone .app{padding-top:calc(var(--safe-t) + 52px)}
 /* ---------- vetro ---------- */
 .wall-anim{display:none}
 html.glass{
