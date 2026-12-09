@@ -250,6 +250,31 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 
 /* ---------- app installata su iPhone: il contenuto parte sotto la sfocatura della barra di stato ---------- */
 html.standalone .app{padding-top:calc(var(--safe-t) + 26px)}
+
+/* ---------- invito a installare l'app ---------- */
+.inst-back{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .25s var(--ease)}
+.inst-back.show{opacity:1}
+.inst{position:fixed;left:var(--gutter);right:var(--gutter);bottom:calc(var(--safe-b) + 12px);z-index:96;max-width:460px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:var(--sp-5);box-shadow:0 20px 50px rgba(0,0,0,.45);transform:translateY(24px);opacity:0;transition:transform .3s var(--ease),opacity .25s var(--ease)}
+html.glass .inst{background:color-mix(in srgb,var(--wall-solid) 82%,transparent);-webkit-backdrop-filter:blur(26px) saturate(120%);backdrop-filter:blur(26px) saturate(120%);border-color:var(--glass-border);box-shadow:var(--glass-light),0 20px 50px rgba(0,0,0,.45)}
+.inst.show{transform:none;opacity:1}
+.inst[hidden],.inst-back[hidden]{display:none}
+.inst-head{display:flex;align-items:center;gap:var(--sp-4);margin-bottom:var(--sp-4)}
+.inst-head img{width:56px;height:56px;border-radius:14px;flex:none;box-shadow:0 0 0 1px var(--border)}
+.inst-head b{display:block;font-size:var(--fs-lg);font-weight:800;letter-spacing:-.01em}
+.inst-head b em{font-style:normal;color:var(--ui)}
+.inst-head small{display:block;color:var(--text-secondary);font-size:var(--fs-md);margin-top:2px;line-height:1.35}
+.inst-x{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;border:0;background:var(--surface-hover);color:var(--text);font-size:18px;line-height:1;cursor:pointer;padding:0}
+.inst-steps{list-style:none;margin:0 0 var(--sp-4);padding:0;display:flex;flex-direction:column;gap:var(--sp-3)}
+.inst-steps[hidden]{display:none}
+.inst-steps li{display:flex;align-items:center;gap:var(--sp-4);font-size:var(--fs-base);line-height:1.35}
+.inst-n{width:26px;height:26px;border-radius:50%;background:var(--ui-soft);color:var(--ui);font-weight:800;font-size:var(--fs-md);display:grid;place-items:center;flex:none}
+.inst-ico{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--surface-hover);vertical-align:middle;margin:0 2px}
+.inst-ico svg{width:16px;height:16px;color:var(--ui)}
+.inst-btns{display:flex;gap:var(--sp-3)}
+.inst-btns button{flex:1;min-height:44px;border-radius:var(--r-md);border:0;font:700 var(--fs-base)/1 var(--font);cursor:pointer}
+.inst-ok{background:var(--ui);color:var(--on-ui)}
+.inst-later{background:var(--surface-hover);color:var(--text)}
+.inst-arrow{display:none;text-align:center;color:var(--ui);font-size:var(--fs-sm);font-weight:700;margin-top:var(--sp-3)}
 /* ---------- vetro ---------- */
 .wall-anim{display:none}
 html.glass{
@@ -700,6 +725,7 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
     </div>
     <div class="set-group">
       <div class="set-title">Altro</div>
+      <button class="set-row" type="button" id="open-install"><span class="set-label">Installa sulla schermata Home</span><span class="set-chev" style="transform:rotate(-45deg)" aria-hidden="true"></span></button>
       <button class="set-row" type="button" data-telegram><span class="set-label">Canale Telegram</span><span class="tag-soon">In arrivo</span></button>
       <details class="set-details">
         <summary class="set-row"><span class="set-label">Trasparenza affiliati</span><span class="set-chev" aria-hidden="true"></span></summary>
@@ -718,6 +744,22 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
   <button class="dock-item" type="button" data-go="opzioni"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span>Opzioni</span></button>
 </nav>
 <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+<div class="inst-back" id="inst-back" hidden></div>
+<div class="inst" id="inst" role="dialog" aria-modal="true" aria-labelledby="inst-title" hidden>
+  <button class="inst-x" type="button" id="inst-x" aria-label="Chiudi">&times;</button>
+  <div class="inst-head"><img src="icon-192.png?v=2" alt=""/><div><b id="inst-title">Installa offerte<em>spaziali</em>.it</b><small>Aprila dalla schermata Home come un'app: a tutto schermo e sempre a portata di mano.</small></div></div>
+  <ol class="inst-steps" id="inst-ios">
+    <li><span class="inst-n">1</span><span>In Safari tocca <span class="inst-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span> o <span class="inst-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span> <b>Condividi</b></span></li>
+    <li><span class="inst-n">2</span><span>Scorri e scegli <span class="inst-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span> <b>Aggiungi alla schermata Home</b></span></li>
+    <li><span class="inst-n">3</span><span>Tocca <b>Aggiungi</b> in alto a destra</span></li>
+  </ol>
+  <ol class="inst-steps" id="inst-android" hidden>
+    <li><span class="inst-n">1</span><span>Tocca il menu <span class="inst-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></span> del browser</span></li>
+    <li><span class="inst-n">2</span><span>Scegli <b>Installa app</b> o <b>Aggiungi a schermata Home</b></span></li>
+  </ol>
+  <div class="inst-btns"><button class="inst-later" type="button" id="inst-later">Non ora</button><button class="inst-ok" type="button" id="inst-ok">Ho capito</button></div>
+</div>
+
 
 
 
@@ -815,6 +857,38 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
   function say(msg){toast.textContent=msg;toast.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){toast.hidden=true;},3200);}
   document.addEventListener('click',function(e){if(e.target.closest('[data-telegram]'))say('Canale Telegram in arrivo: torna presto!');});
 
+
+  /* ---------- invito a installare l'app sulla schermata Home ---------- */
+  (function(){
+    var box=$('inst'),back=$('inst-back');if(!box)return;
+    var ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    var android=/Android/i.test(ua),mobile=ios||android;
+    var standalone=d.classList.contains('standalone');
+    var deferred=null;
+    window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;});
+    if(android){$('inst-ios').hidden=true;$('inst-android').hidden=false;}
+    function open(){
+      if(standalone){say("Stai gia' usando l'app installata");return;}
+      if(deferred){$('inst-ok').textContent='Installa';}
+      back.hidden=false;box.hidden=false;
+      requestAnimationFrame(function(){back.classList.add('show');box.classList.add('show');});
+    }
+    function close(remember){
+      back.classList.remove('show');box.classList.remove('show');
+      setTimeout(function(){back.hidden=true;box.hidden=true;},260);
+      if(remember)store('os-install-dopo',String(Date.now()+remember*864e5));
+    }
+    $('inst-x').addEventListener('click',function(){close(7);});
+    back.addEventListener('click',function(){close(7);});
+    $('inst-later').addEventListener('click',function(){close(7);});
+    $('inst-ok').addEventListener('click',function(){
+      if(deferred){deferred.prompt();deferred.userChoice.then(function(){deferred=null;});}
+      close(60);
+    });
+    var oi=$('open-install');if(oi)oi.addEventListener('click',open);
+    var next=+read('os-install-dopo','0');
+    if(mobile&&!standalone&&Date.now()>next)setTimeout(open,2500);
+  })();
   /* ---------- aspetto ---------- */
   var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: light)'):null;
   var pref={tema:read('os-tema',read('offerte-tema','auto')),vetro:read('os-vetro','anim'),colore:read('os-colore','viola')};
