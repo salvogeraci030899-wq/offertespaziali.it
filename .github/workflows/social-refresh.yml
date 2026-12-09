@@ -1,0 +1,31 @@
+name: Rinnova i token social
+
+# Ogni domenica rinnova i token Instagram (Facebook) e Threads prima che
+# scadano (~60 giorni) e aggiorna i Secret del repo. Senza intervento.
+# Se un token e' gia' scaduto il job fallisce in modo visibile: serve una
+# nuova autorizzazione di Salvatore (vedi tools/SOCIAL_SETUP.md).
+on:
+  schedule:
+    - cron: '0 7 * * 0'  # domenica 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: social-refresh
+  cancel-in-progress: false
+
+jobs:
+  rinnova:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rinnova i token Instagram e Threads
+        env:
+          META_APP_ID: ${{ secrets.META_APP_ID }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          IG_USER_TOKEN: ${{ secrets.IG_USER_TOKEN }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          GH_SECRETS_PAT: ${{ secrets.GH_SECRETS_PAT }}
+        run: python3 tools/social_refresh.py
