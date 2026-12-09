@@ -2,7 +2,7 @@
 <html lang="it" data-theme="dark" data-color="viola" class="glass glass-anim">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
 <meta name="color-scheme" content="dark light"/>
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"/>
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"/>
@@ -227,6 +227,14 @@ html[data-theme="light"] .dock{box-shadow:0 8px 24px rgba(30,40,80,.14)}
   .dock-blur{top:0;bottom:auto;height:96px;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 70%,transparent),color-mix(in srgb,var(--bg) 0%,transparent));
     -webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);mask-image:linear-gradient(to bottom,#000 55%,transparent)}
 }
+
+/* ---------- niente zoom, rimbalzi, selezione e lente indesiderati ---------- */
+html,body{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
+a,button,.card,.dock-item,.filter{touch-action:manipulation;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.filters{overscroll-behavior-x:contain;touch-action:pan-x}
 /* ---------- vetro ---------- */
 .wall-anim{display:none}
 html.glass{
@@ -779,6 +787,14 @@ html.glass-anim .wall-anim{display:block;position:fixed;inset:0;z-index:-1;overf
     if(!top.length){var sec=$('evidenza-section');if(sec)sec.style.display='none';return;}
     top.forEach(function(c){var k=c.cloneNode(true);k.hidden=false;k.removeAttribute('id');box.appendChild(k);});
   })();
+
+  /* ---------- niente zoom indesiderato (pizzico, doppio tocco, Ctrl+rotella, Ctrl +/-) ---------- */
+  ['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();},{passive:false});});
+  document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
+  window.addEventListener('wheel',function(e){if(e.ctrlKey||e.metaKey)e.preventDefault();},{passive:false});
+  window.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0','_'].indexOf(e.key)>-1)e.preventDefault();});
+  document.addEventListener('contextmenu',function(e){if(!e.target.closest('input,textarea,a'))e.preventDefault();});
+  document.addEventListener('dragstart',function(e){e.preventDefault();});
   /* ---------- avviso ---------- */
   var toast=$('toast'),toastT=null;
   function say(msg){toast.textContent=msg;toast.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){toast.hidden=true;},3200);}
