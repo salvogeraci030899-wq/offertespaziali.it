@@ -1,0 +1,16 @@
+name: "Telegram: benvenuto e tasti"
+
+# Da avviare a mano: pubblica sul canale il messaggio di benvenuto con i tasti e lo fissa in alto.
+on:
+  workflow_dispatch:
+
+jobs:
+  benvenuto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pubblica e fissa il messaggio di benvenuto
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL || '@offertespaziali_it' }}
+        run: python3 tools/telegram_welcome.py
