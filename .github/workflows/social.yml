@@ -28,6 +28,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Installa Pillow e genera immagini con prezzi
+       if: ${{ inputs.dry_run != true }}
+       run: |
+        pip install -q pillow
+        python3 tools/social_post.py --prepare-only
+       - name: Pubblica immagini con prezzi su GitHub Pages
+        if: ${{ inputs.dry_run != true }}
+        run: |   
+       if [ -n "$(git status --porcelain img/social/)" ]; then
+        git config user.name "offertespaziali-bot"
+        git config user.email "actions@users.noreply.github.com"
+        git add img/social/
+         git commit -m "Social: immagini con prezzi del $(date +%F)"
+        for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
+       fi
       - name: Pubblica su Instagram e Threads
         env:
           IG_USER_TOKEN: ${{ secrets.IG_USER_TOKEN }}
@@ -36,7 +51,9 @@ jobs:
           IG_USERNAME: ${{ vars.IG_USERNAME || 'offertespaziali.it' }}
           MAX_SLIDES: ${{ github.event.inputs.max_slides || '6' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
-        run: python3 tools/social_post.py
+        run: |
+         pip install -q pillow
+         python3 tools/social_post.py
       - name: Salva quali schede sono gia' state pubblicate
         run: |
           if [ -n "$(git status --porcelain tools/social_state.json)" ]; then
@@ -46,3 +63,4 @@ jobs:
             git commit -m "Social: schede pubblicate"
             for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
           fi
+   
