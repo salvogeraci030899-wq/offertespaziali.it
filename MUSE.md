@@ -46,3 +46,11 @@ Le schede degli errori di prezzo hanno anche `errori` (es. `data-cats="errori te
 ## Telegram
 
 Quando `index.html` cambia, l'azione «Pubblica su Telegram» pubblica sul canale @offertespaziali_it gli errori di prezzo nuovi e le 4 offerte più scontate non ancora pubblicate. Non serve fare altro.
+
+## Affiliazione Amazon (regole da rispettare)
+
+- Il tag affiliato si scrive **una sola volta** in cima a `index.html`: `<meta name="amazon-tag" content="TUOTAG-21"/>`. Il sito e il bot Telegram lo aggiungono da soli a tutti i link Amazon: non scriverlo nei singoli link.
+- Con il tag attivo il sito nasconde prezzi, sconti e risparmi (`<meta name="price-mode" content="auto"/>`): le regole Amazon permettono di mostrare prezzi solo se arrivano dalle loro API (Creators API) e sono aggiornati spesso, con data e ora. Continua comunque a compilare prezzi e sconti nelle schede: servono per ordinare il catalogo e torneranno visibili quando avremo le API.
+- Link sempre diretti al prodotto: `https://www.amazon.it/dp/ASIN`.
+- Immagini: usa l'URL di Amazon (`m.media-amazon.com/...`). **Non salvare copie delle foto dei prodotti nel repo.**
+- Nel testo «Prezzo verificato il …» scrivi anche l'ora: «Prezzo verificato il 9 dicembre 2026 alle 18:30».

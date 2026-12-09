@@ -52,20 +52,43 @@ def grid_cards(doc, grid_id):
     return out
 
 
+def site_meta(doc, name):
+    m = re.search(r'<meta name="%s" content="([^"]*)"' % name, doc)
+    return m.group(1).strip() if m else ''
+
+
+TAG = ''
+SHOW_PRICES = True
+
+
+def with_tag(url):
+    if not TAG or 'amazon.' not in url:
+        return url
+    from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
+    u = urlsplit(url)
+    q = [(k, v) for k, v in parse_qsl(u.query, keep_blank_values=True) if k != 'tag'] + [('tag', TAG)]
+    return urlunsplit((u.scheme, u.netloc, u.path, urlencode(q), u.fragment))
+
+
 def caption(c, errore):
     head = '🚨 <b>ERRORE DI PREZZO</b>' if errore else '🛸 <b>OFFERTA DEL GIORNO</b>'
     lines = [head, '', '<b>%s</b>' % html.escape(c['titolo']), '']
-    price = '💶 <b>%s</b>' % html.escape(c['prezzo'])
-    if c['prima']:
-        price += '  <s>%s</s>' % html.escape(c['prima'])
-    if c['sconto']:
-        price += '  (%s)' % html.escape(c['sconto'])
-    lines.append(price)
-    if c['risparmio']:
-        lines.append('✅ %s' % html.escape(c['risparmio']))
+    if SHOW_PRICES:
+        price = '💶 <b>%s</b>' % html.escape(c['prezzo'])
+        if c['prima']:
+            price += '  <s>%s</s>' % html.escape(c['prima'])
+        if c['sconto']:
+            price += '  (%s)' % html.escape(c['sconto'])
+        lines.append(price)
+        if c['risparmio']:
+            lines.append('✅ %s' % html.escape(c['risparmio']))
+    else:
+        lines.append('👉 Guarda il prezzo aggiornato su Amazon')
     if errore:
         lines += ['', '⏱ Gli errori di prezzo durano poco: verifica il prezzo su Amazon prima di comprare.']
     lines += ['', '🌐 <a href="%s">offertespaziali.it</a>' % html.escape(SITE)]
+    if TAG:
+        lines.append('<i>In qualità di Affiliato Amazon ricevo un guadagno dagli acquisti idonei.</i>')
     return '\n'.join(lines)[:1024]
 
 
@@ -97,7 +120,7 @@ def api(method, fields, files=None):
 
 
 def send(c, errore):
-    markup = json.dumps({'inline_keyboard': [[{'text': 'Vedi su Amazon →', 'url': c['link']}],
+    markup = json.dumps({'inline_keyboard': [[{'text': 'Vedi su Amazon →', 'url': with_tag(c['link'])}],
                                               [{'text': '🛸 Tutte le offerte', 'url': SITE}]]})
     fields = {'chat_id': CHANNEL, 'caption': caption(c, errore), 'parse_mode': 'HTML', 'reply_markup': markup}
     if DRY:
@@ -122,7 +145,11 @@ def main():
     if not DRY and (not TOKEN or not CHANNEL):
         print('Manca TELEGRAM_BOT_TOKEN o TELEGRAM_CHANNEL: niente da fare.')
         return
+    global TAG, SHOW_PRICES
     doc = open(INDEX, encoding='utf-8').read()
+    TAG = site_meta(doc, 'amazon-tag')
+    mode = site_meta(doc, 'price-mode') or 'auto'
+    SHOW_PRICES = mode == 'show' or (mode == 'auto' and not TAG)
     try:
         state = json.load(open(STATE))
     except Exception:

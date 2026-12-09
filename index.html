@@ -8,6 +8,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="description" content="Offerte Amazon ed errori di prezzo verificati ogni giorno."/>
+<!-- Affiliazione Amazon: scrivi qui il tuo tag (es. offertespaz-21). Vuoto = nessun tag. -->
+<meta name="amazon-tag" content=""/>
+<!-- Prezzi: auto = mostrati finche' non c'e' il tag, nascosti col tag (regole Amazon); show = sempre; hide = mai -->
+<meta name="price-mode" content="auto"/>
 <script>(function(){var d=document.documentElement,t='auto',g='anim',c='viola';try{var ls=window.localStorage;t=ls.getItem('os-tema')||ls.getItem('offerte-tema')||'auto';g=ls.getItem('os-vetro')||'anim';c=ls.getItem('os-colore')||'viola';}catch(e){}
 var dark=t==='dark'||(t==='auto'&&!(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches));d.setAttribute('data-theme',dark?'dark':'light');d.style.colorScheme=dark?'dark':'light';d.setAttribute('data-color',c);if(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))d.classList.add('standalone');if(g==='on'||g==='anim')d.classList.add('glass');var tc=document.getElementById('theme-color');if(tc)tc.setAttribute('content',dark?'#000000':(g==='off'?'#f2f2f7':'#eef0f6'));if(g==='anim')d.classList.add('glass-anim');})();</script>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2"/>
@@ -224,6 +228,12 @@ button.set-row{cursor:pointer}
   #page-opzioni .set-title{padding:var(--sp-3) var(--sp-5) 0}
   #page-opzioni .set-row{min-height:46px;padding:var(--sp-3) var(--sp-5)}
 }
+.legal{margin-top:var(--sp-6);padding-top:var(--sp-4);border-top:1px solid var(--border);color:var(--text-secondary);font-size:var(--fs-sm);line-height:1.5}
+.legal p+p{margin-top:var(--sp-2)}
+.legal a{color:var(--text-secondary)}
+.legal-aff{color:var(--text);font-weight:600}
+html.no-prices .price-row,html.no-prices .save,html.no-prices .discount-bubble,html.no-prices .kpi.k-accent,html.no-prices #mins,html.no-prices #sort option[value^="prezzo"],html.no-prices #sort option[value="risparmio"]{display:none!important}
+html.no-prices .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* ---------- dock ---------- */
 .dock{position:fixed;left:var(--gutter);right:var(--gutter);bottom:calc(var(--safe-b) + 8px);z-index:60;max-width:460px;margin:0 auto;display:flex;gap:var(--sp-1);padding:6px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--border);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 html[data-theme="light"] .dock{box-shadow:0 8px 24px rgba(30,40,80,.14)}
@@ -413,6 +423,7 @@ html.glass-anim .wall-anim{background:var(--wall-solid)}
     </section>
     <button class="link-card" type="button" data-go="offerte"><span class="lc-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><span><b>Tutte le offerte del giorno</b><small>82 schede verificate, con filtri e ricerca</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
     <button class="link-card" type="button" data-go="ieri"><span class="lc-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><b>Errori di ieri</b><small>3 segnalazioni, forse già finite</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+  <footer class="legal"><p class="legal-aff" hidden>In qualità di Affiliato Amazon io ricevo un guadagno dagli acquisti idonei.</p><p>I prezzi e la disponibilità possono cambiare: fa fede solo il prezzo su Amazon.it al momento dell'acquisto. <a href="privacy.html">Privacy e note legali</a> · <a href="https://t.me/offertespaziali_it_chat" target="_blank" rel="noopener">Contatti</a></p></footer>
   </section>
   <section class="page" id="page-offerte" data-page="offerte" aria-label="Offerte">
     <button class="brand-mini" type="button" data-go="oggi" aria-label="offertespaziali.it, torna a Oggi"><img src="logo-96.png?v=2" alt="" width="22" height="22"/><span>offerte<em>spaziali</em>.it</span></button>
@@ -1417,6 +1428,7 @@ html.glass-anim .wall-anim{background:var(--wall-solid)}
     <button class="more-btn" type="button" id="more-main" hidden></button>
     <div class="empty" id="empty-main"><strong>Nessuna offerta trovata</strong>Prova con un altro nome o seleziona “Tutte”.</div>
   </section>
+  <footer class="legal"><p class="legal-aff" hidden>In qualità di Affiliato Amazon io ricevo un guadagno dagli acquisti idonei.</p><p>I prezzi e la disponibilità possono cambiare: fa fede solo il prezzo su Amazon.it al momento dell'acquisto. <a href="privacy.html">Privacy e note legali</a> · <a href="https://t.me/offertespaziali_it_chat" target="_blank" rel="noopener">Contatti</a></p></footer>
   </section>
   <section class="page" id="page-ieri" data-page="ieri" aria-label="Errori di ieri">
     <button class="brand-mini" type="button" data-go="oggi" aria-label="offertespaziali.it, torna a Oggi"><img src="logo-96.png?v=2" alt="" width="22" height="22"/><span>offerte<em>spaziali</em>.it</span></button>
@@ -1473,6 +1485,7 @@ html.glass-anim .wall-anim{background:var(--wall-solid)}
       <div class="empty" id="empty-errori-ieri"><strong>Nessun errore di prezzo di ieri in questa vista</strong>Cambia filtro o ricerca per vedere le altre schede.</div>
     </div>
   </section>
+  <footer class="legal"><p class="legal-aff" hidden>In qualità di Affiliato Amazon io ricevo un guadagno dagli acquisti idonei.</p><p>I prezzi e la disponibilità possono cambiare: fa fede solo il prezzo su Amazon.it al momento dell'acquisto. <a href="privacy.html">Privacy e note legali</a> · <a href="https://t.me/offertespaziali_it_chat" target="_blank" rel="noopener">Contatti</a></p></footer>
   </section>
   <section class="page" id="page-opzioni" data-page="opzioni" aria-label="Opzioni">
     <button class="brand-mini" type="button" data-go="oggi" aria-label="offertespaziali.it, torna a Oggi"><img src="logo-96.png?v=2" alt="" width="22" height="22"/><span>offerte<em>spaziali</em>.it</span></button>
@@ -1503,6 +1516,7 @@ html.glass-anim .wall-anim{background:var(--wall-solid)}
         <p class="set-note">Prezzi verificati il 9 dicembre 2026 (errori di prezzo di oggi: segnalazioni del 9 dicembre 2026; errori di ieri: segnalazioni dell'8 dicembre 2026). I prezzi su Amazon cambiano spesso: fa fede solo il prezzo sulla pagina Amazon al momento dell'acquisto.</p>
       </details>
     </div>
+  <footer class="legal"><p class="legal-aff" hidden>In qualità di Affiliato Amazon io ricevo un guadagno dagli acquisti idonei.</p><p>I prezzi e la disponibilità possono cambiare: fa fede solo il prezzo su Amazon.it al momento dell'acquisto. <a href="privacy.html">Privacy e note legali</a> · <a href="https://t.me/offertespaziali_it_chat" target="_blank" rel="noopener">Contatti</a></p></footer>
   </section>
 </main>
 <div class="dock-blur" aria-hidden="true"></div>
@@ -1646,6 +1660,21 @@ html.glass-anim .wall-anim{background:var(--wall-solid)}
   window.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0','_'].indexOf(e.key)>-1)e.preventDefault();});
   document.addEventListener('contextmenu',function(e){if(!e.target.closest('input,textarea,a'))e.preventDefault();});
   document.addEventListener('dragstart',function(e){e.preventDefault();});
+
+  /* ---------- affiliazione Amazon: tag su tutti i link, prezzi secondo le regole del programma ---------- */
+  (function(){
+    function meta(n){var m=document.querySelector('meta[name="'+n+'"]');return m?(m.getAttribute('content')||'').trim():'';}
+    var tag=meta('amazon-tag'),mode=meta('price-mode')||'auto';
+    var hide=mode==='hide'||(mode==='auto'&&!!tag);
+    d.classList.toggle('no-prices',hide);
+    if(hide&&sortSel&&/^prezzo|risparmio/.test(sortSel.value)){sortSel.value='sconto';}
+    if(tag){
+      each(document.querySelectorAll('a[href*="amazon."]'),function(a){
+        try{var u=new URL(a.href);if(!/(^|\.)amazon\./.test(u.hostname))return;u.searchParams.set('tag',tag);a.href=u.toString();a.rel='sponsored noopener';}catch(e){}
+      });
+      each(document.querySelectorAll('.legal-aff'),function(p){p.hidden=false;});
+    }
+  })();
   /* ---------- avviso ---------- */
   var toast=$('toast'),toastT=null;
   function say(msg){toast.textContent=msg;toast.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){toast.hidden=true;},3200);}
