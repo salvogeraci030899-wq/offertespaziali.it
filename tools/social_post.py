@@ -63,8 +63,9 @@ Variabili d'ambiente:
   THREADS_USER_ID      id numerico dell'account Threads (opzionale)
   FB_PAGE_TOKEN        Page access token della Pagina "Offerte Spaziali"
                        (Secret GitHub; se manca, Facebook viene saltato)
-  FB_PAGE_ID           id numerico della Pagina Facebook (predef.
-                       61597598932469)
+  FB_PAGE_ID           id asset Business Suite della Pagina (predef.
+                       1593940157129350; l'id classico 61597598932469
+                       non è leggibile via Graph API per questa Pagina)
   SITE_URL             indirizzo del sito (predef. GitHub Pages)
   MAX_SLIDES           quante foto al massimo nel carosello (predef. 6)
   ERRORS_ONLY=1        pubblica solo gli errori di prezzo di oggi
@@ -115,7 +116,7 @@ IG_USERNAME = os.environ.get('IG_USERNAME', 'offertespaziali.it').strip()
 TH_TOKEN = os.environ.get('THREADS_ACCESS_TOKEN', '').strip()
 TH_USER_ID = os.environ.get('THREADS_USER_ID', '').strip()
 FB_PAGE_TOKEN = os.environ.get('FB_PAGE_TOKEN', '').strip()
-FB_PAGE_ID = os.environ.get('FB_PAGE_ID', '61597598932469').strip()
+FB_PAGE_ID = os.environ.get('FB_PAGE_ID', '1593940157129350').strip()
 MAX_SLIDES = int(os.environ.get('MAX_SLIDES', '6'))
 ERRORS_ONLY = os.environ.get('ERRORS_ONLY') == '1' or '--errors-only' in sys.argv
 DRY = os.environ.get('DRY_RUN') == '1'
