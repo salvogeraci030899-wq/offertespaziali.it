@@ -13,7 +13,7 @@ Tutto il resto del file (stile, script, dock, opzioni, intestazioni) **non va to
 
 ## Pagina Coupon e tasto Opzioni
 
-- Intestazione slim fissa: la barra `.topbar-fixed` (fuori da `<main>`, logo piccolo + Telegram + Opzioni) resta sempre in alto su **tutte** le pagine; i titoli grandi delle singole pagine scorrono via. Non rimettere `brand-mini` o tasti nelle singole pagine e non rimettere Opzioni nel dock. `.app` ha `padding-top` con i 56px della barra: non toglierli o il contenuto finisce sotto la barra.
+- Telegram e Opzioni sono **un solo gruppo fisso** (`.top-actions`, fuori da `<main>`): in alto a destra su **tutte** le pagine, anche mentre si scorre. Non rimettere i tasti negli header o nelle `.topbar` delle singole pagine e non rimettere Opzioni nel dock.
 - Il cambio tema rapido in home (`#quick-theme`) è stato **rimosso** su richiesta di Salvatore: il tema si cambia solo dalla pagina Opzioni (segmento Tema: Auto/Chiaro/Scuro). Non rimettere il tasto luna/sole in home. Il JS fa già `if(qt)` quindi non si rompe; la regola CSS `#quick-theme` rimasta è inutilizzata.
 - Coupon: solo prodotti con coupon Amazon attivo e verificato dalla fonte. **Mai codici sconto inventati**: su Amazon non esistono codici da inserire al checkout, solo coupon da ritagliare sulla pagina del prodotto.
 - Quando una scheda con badge `Coupon` entra in `grid-main`, copiala identica anche in `grid-coupon`; quando esce da `grid-main` (scaduta o prezzo tornato normale), toglila anche da `grid-coupon`. Aggiorna la data nel titolo «Coupon attivi - …» e il conteggio nella link-card «Coupon Amazon» in home.
