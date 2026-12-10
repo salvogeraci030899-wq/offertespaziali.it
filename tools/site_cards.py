@@ -10,6 +10,7 @@ import hashlib, html, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX = os.path.join(ROOT, 'index.html')
 SITE = 'https://offertespaziali.it/'
+IMG_SITE = 'https://salvogeraci030899-wq.github.io/offertespaziali.it/'
 
 
 def text(s):
@@ -54,7 +55,7 @@ def load_cards():
     }
 
 
-def public_image_url(img, site=SITE):
+def public_image_url(img, site=IMG_SITE):
     """URL pubblico dell'immagine, come lo vede Meta. None se inutilizzabile.
 
     Meta scarica l'immagine dai propri server: serve un URL https pubblico.
