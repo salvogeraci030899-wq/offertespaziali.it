@@ -9,7 +9,7 @@ import hashlib, html, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX = os.path.join(ROOT, 'index.html')
-SITE = 'https://salvogeraci030899-wq.github.io/offertespaziali.it/'
+SITE = 'https://offertespaziali.it/'
 
 
 def text(s):

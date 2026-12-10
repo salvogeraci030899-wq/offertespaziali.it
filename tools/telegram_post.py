@@ -16,7 +16,7 @@ INDEX = os.path.join(ROOT, 'index.html')
 STATE = os.path.join(ROOT, 'tools', 'telegram_state.json')
 TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
 CHANNEL = os.environ.get('TELEGRAM_CHANNEL', '').strip()
-SITE = os.environ.get('SITE_URL', 'https://salvogeraci030899-wq.github.io/offertespaziali.it/').strip()
+SITE = os.environ.get('SITE_URL', 'https://offertespaziali.it/').strip()
 MAX_OFFERTE = int(os.environ.get('MAX_OFFERTE', '4'))
 DRY = os.environ.get('DRY_RUN') == '1'
 

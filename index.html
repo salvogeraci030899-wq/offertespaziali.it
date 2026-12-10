@@ -14,24 +14,25 @@
 <meta name="price-mode" content="auto"/>
 <script>(function(){var d=document.documentElement,t='auto',g='anim',c='viola';try{var ls=window.localStorage;t=ls.getItem('os-tema')||ls.getItem('offerte-tema')||'auto';g=ls.getItem('os-vetro')||'anim';c=ls.getItem('os-colore')||'viola';}catch(e){}
 var dark=t==='dark'||(t==='auto'&&!(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches));d.setAttribute('data-theme',dark?'dark':'light');d.style.colorScheme=dark?'dark':'light';d.setAttribute('data-color',c);if(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))d.classList.add('standalone');if(g==='on'||g==='anim')d.classList.add('glass');var tc=document.getElementById('theme-color');if(tc)tc.setAttribute('content',dark?'#000000':(g==='off'?'#f2f2f7':'#eef0f6'));if(g==='anim')d.classList.add('glass-anim');})();</script>
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2"/>
-<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=2"/>
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2"/>
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"/>
-<link rel="manifest" href="site.webmanifest"/>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png"/>
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="/apple-touch-icon.png"/>
+<link rel="manifest" href="/site.webmanifest"/>
 <meta name="application-name" content="offertespaziali.it"/>
 <meta name="apple-mobile-web-app-title" content="offertespaziali.it"/>
 <meta property="og:site_name" content="offertespaziali.it"/>
 <meta property="og:title" content="offertespaziali.it"/>
 <meta property="og:description" content="Offerte Amazon ed errori di prezzo verificati ogni giorno."/>
 <meta property="og:type" content="website"/>
-<meta property="og:url" content="https://salvogeraci030899-wq.github.io/offertespaziali.it/"/>
-<meta property="og:image" content="https://salvogeraci030899-wq.github.io/offertespaziali.it/og.jpg"/>
+<meta property="og:url" content="https://offertespaziali.it/"/>
+<meta property="og:image" content="https://offertespaziali.it/og.jpg"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="offertespaziali.it"/>
-<meta name="twitter:image" content="https://salvogeraci030899-wq.github.io/offertespaziali.it/og.jpg"/>
+<meta name="twitter:image" content="https://offertespaziali.it/og.jpg"/>
 <title>offertespaziali.it · 10 dicembre 2026</title>
 <style id="design-v11">
 /* ============================================================
@@ -238,6 +239,7 @@ button.set-row{cursor:pointer}
 .legal-aff{color:var(--text);font-weight:600}
 html.no-prices .price-row,html.no-prices .save,html.no-prices .discount-bubble,html.no-prices .kpi.k-accent,html.no-prices #mins,html.no-prices #sort option[value^="prezzo"],html.no-prices #sort option[value="risparmio"]{display:none!important}
 html.no-prices .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.save{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 /* ---------- dock ---------- */
 .dock{position:fixed;left:var(--gutter);right:var(--gutter);bottom:calc(var(--safe-b) + 8px);z-index:60;max-width:460px;margin:0 auto;display:flex;gap:var(--sp-1);padding:6px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--border);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 html[data-theme="light"] .dock{box-shadow:0 8px 24px rgba(30,40,80,.14)}
@@ -1738,6 +1740,8 @@ html.glass-anim .wall-anim{background:var(--wall-solid)}
   go(PAGES.indexOf(h)>-1?h:'oggi',{noHash:true,keepScroll:true});
   window.addEventListener('hashchange',function(){var x=location.hash.replace('#','');if(PAGES.indexOf(x)>-1)go(x,{noHash:true});});
 
+  /* ---------- badge "Risparmi": solo l'importo, la percentuale e' gia' nel bollino rosso (cosi' non va a capo) ---------- */
+  each(document.querySelectorAll('.save'),function(e){var t=e.textContent.replace(/\s*[·•]\s*[−-]?\s*\d+\s*%\s*$/,'').trim();if(t)e.textContent=t;});
   /* ---------- catalogo (pagina Offerte): ricerca, categorie, sconto minimo, ordinamento, "Mostra altre" ---------- */
   var search=$('search'),clearBtn=$('clear-search'),filters=$('filters'),line=$('results-line');
   var grid=$('grid-main'),empty=$('empty-main'),more=$('more-main'),sortSel=$('sort'),mins=$('mins');
