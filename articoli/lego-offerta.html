@@ -14,14 +14,14 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=2"/>
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=2"/>
 <style>
-:root{color-scheme:dark light;--bg:#000;--surface:#0a0a0a;--border:#1c1c1e;--text:#fff;--text2:#a1a1a6;--ui:#bf5af2}
-@media (prefers-color-scheme:light){:root{--bg:#f2f2f7;--surface:#fff;--border:#d8d8de;--text:#000;--text2:#48484a;--ui:#8944ab}}
+:root{color-scheme:dark light;--bg:#000;--surface:#0a0a0a;--border:#1c1c1e;--text:#fff;--text2:#a1a1a6;--ui:#0a84ff}
+@media (prefers-color-scheme:light){:root{--bg:#f2f2f7;--surface:#fff;--border:#d8d8de;--text:#000;--text2:#48484a;--ui:#0066cc}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 24px) 16px calc(env(safe-area-inset-bottom,0px) + 40px)}
 a{color:var(--ui)}
-.back{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;color:var(--text2);font-size:13px}
-.back img{width:24px;height:24px;border-radius:7px}
+.back{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;color:#fff;background:var(--ui);font-size:14px;padding:9px 16px;border-radius:999px}
+main>.back:last-child{margin-top:24px}
 h1{font-size:28px;letter-spacing:-.02em;margin:16px 0 4px}
 .sub{color:var(--text2);margin:0 0 20px;font-size:13px}
 section{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 18px;margin-top:12px}
@@ -42,7 +42,7 @@ strong{color:var(--text)}
 </head>
 <body>
 <main>
-  <a class="back" href="../"><img src="../logo-96.png?v=2" alt=""/>offertespaziali.it</a>
+  <a class="back" href="../">← Torna al sito</a>
   <h1>Migliori LEGO in offerta su Amazon: 5 set scontati a dicembre 2026</h1>
   <p class="sub">Pubblicato il 10 dicembre 2026 · Prezzi rilevati su offertespaziali.it (verifiche del 10 dicembre 2026)</p>
 
@@ -133,6 +133,7 @@ strong{color:var(--text)}
   <section>
     <p class="note">Prezzi rilevati su <a href="../">offertespaziali.it</a> il 10 dicembre 2026. I prezzi possono cambiare in fretta: verifica sempre su Amazon prima di acquistare. Vuoi le offerte aggiornate ogni giorno? Segui il canale Telegram <a href="https://t.me/offertespaziali_it">@offertespaziali_it</a> e la pagina delle <a href="../">offerte del giorno</a>.</p>
   </section>
+  <a class="back" href="../">← Torna al sito</a>
 </main>
 </body>
 </html>
