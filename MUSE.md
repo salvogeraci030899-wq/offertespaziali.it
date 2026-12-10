@@ -7,8 +7,15 @@ Il sito è un solo file, `index.html`. Ogni giorno si aggiornano **solo** le sch
 | `<div class="grid" id="grid-errori-oggi">` | pagina Oggi | errori di prezzo segnalati oggi |
 | `<div class="grid" id="grid-main">` | pagina Offerte (e le 4 più scontate in Oggi) | **catalogo**: tutte le offerte valide, senza limite di numero |
 | `<div class="grid" id="grid-errori-ieri">` | pagina Ieri | errori di prezzo di ieri |
+| `<div class="grid" id="grid-coupon">` | pagina Coupon | **copia** delle schede di `grid-main` con badge `Coupon`: solo prodotti con coupon Amazon attivo e verificato |
 
 Tutto il resto del file (stile, script, dock, opzioni, intestazioni) **non va toccato**. Aggiorna anche le date nei titoli delle sezioni e i numeri del riepilogo (offerte del giorno, errori, sconto massimo).
+
+## Pagina Coupon e tasto Opzioni
+
+- La pagina Coupon (`page-coupon`, voce `coupon` in `PAGES` e nel dock) è una sezione come le altre. Il tasto Opzioni è un `icon-btn` con `data-go="opzioni"` nell'header di **ogni** pagina (home compresa): non toglierlo e non rimettere Opzioni nel dock.
+- Coupon: solo prodotti con coupon Amazon attivo e verificato dalla fonte. **Mai codici sconto inventati**: su Amazon non esistono codici da inserire al checkout, solo coupon da ritagliare sulla pagina del prodotto.
+- Quando una scheda con badge `Coupon` entra in `grid-main`, copiala identica anche in `grid-coupon`; quando esce da `grid-main` (scaduta o prezzo tornato normale), toglila anche da `grid-coupon`. Aggiorna la data nel titolo «Coupon attivi - …» e il conteggio nella link-card «Coupon Amazon» in home.
 
 ## Catalogo ampio
 
