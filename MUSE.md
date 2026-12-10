@@ -11,6 +11,12 @@ Il sito è un solo file, `index.html`. Ogni giorno si aggiornano **solo** le sch
 
 Tutto il resto del file (stile, script, dock, opzioni, intestazioni) **non va toccato**. Aggiorna anche le date nei titoli delle sezioni e i numeri del riepilogo (offerte del giorno, errori, sconto massimo).
 
+## Scadenza delle schede (controllo ogni 2 ore)
+
+- In `grid-main` e `grid-errori-oggi` resta solo una scheda la cui data di verifica è **oggi**, oppure il cui prezzo/sconto è confermato da una fonte datata oggi. **Una scheda non confermata oggi è da considerarsi scaduta e va rimossa**: il controllo delle scadute è obbligatorio a ogni aggiornamento, come l'aggiunta delle nuove. Le pagine Amazon dirette danno 403: verifica da fonti secondarie italiane datate oggi.
+- `grid-errori-ieri` contiene solo gli errori di ieri (mai più vecchi): ogni giorno gli errori di oggi passano in `grid-errori-ieri` e quelli di ieri escono.
+- Quando una scheda esce da `grid-main`, toglila anche da `grid-coupon` (vedi sotto).
+
 ## Pagina Coupon e tasto Opzioni
 
 - Telegram e Opzioni stanno in alto a destra in **ogni** pagina (home: nell'header; altre pagine: nella riga `.topbar` col `brand-mini`), e **scorrono via con la pagina: NON fissi** (niente `position:fixed`, niente barra slim). Non rimettere Opzioni nel dock.
