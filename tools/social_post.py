@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
-"""Pubblica ogni giorno su Instagram e Threads le schede nuove di index.html.
+"""Pubblica ogni giorno su Instagram, Threads e Facebook le schede nuove di index.html.
 
-Un post al giorno, in carosello (fino a MAX_SLIDES foto): prima gli errori di
-prezzo di oggi, poi le offerte piu' scontate. Niente pubblicazione su salvo.grc.
+Due corse:
+  - Corsa giornaliera (09:00): un post al giorno, in carosello (fino a
+    MAX_SLIDES foto): prima gli errori di prezzo di oggi, poi le offerte
+    piu' scontate. Niente pubblicazione su salvo.grc.
+  - Corsa solo-errori (su ogni push di index.html): pubblica SUBITO solo
+    gli errori di prezzo di oggi non ancora pubblicati su quel social
+    (ERRORS_ONLY=1 o --errors-only). Gli aggiornamenti offerte girano
+    ogni 2 ore, quindi un errore nuovo arriva sui social entro pochi
+    minuti dall'aggiornamento del sito, senza aspettare le 09:00. Le
+    offerte normali restano solo nella corsa delle 09:00.
 
 Come funziona (API ufficiali Meta, niente login manuale per ogni post):
   Instagram: account Professionale collegato alla Pagina Facebook
@@ -17,6 +25,14 @@ Come funziona (API ufficiali Meta, niente login manuale per ogni post):
   Threads: API Threads in due passi: POST /{threads-id}/threads (contenitore)
     -> POST /{threads-id}/threads_publish. Token: THREADS_ACCESS_TOKEN
     (long-lived, 60 giorni, rinnovato da tools/social_refresh.py).
+  Facebook: Pagina "Offerte Spaziali" (id 61597598932469). Una foto:
+    POST /{page-id}/photos (url + caption). Piu' foto (carosello):
+    POST /{page-id}/photos con published=false per ogni foto, poi
+    POST /{page-id}/feed con attached_media. Token: FB_PAGE_TOKEN (Page
+    access token, Secret GitHub; vedi tools/SOCIAL_SETUP.md passo 6).
+    Se FB_PAGE_TOKEN manca, Facebook viene saltato con un log chiaro e
+    gli altri social pubblicano comunque. Il link al sito nella
+    didascalia Facebook E' cliccabile (a differenza di Instagram).
 
   Prezzi nelle foto: per ogni slide lo script genera (Pillow) una copia
     dell'immagine con il prezzo sovraimpresso in una banda scura in
@@ -45,15 +61,24 @@ Variabili d'ambiente:
   IG_USERNAME          nome utente Instagram atteso (predef. offertespaziali.it)
   THREADS_ACCESS_TOKEN token Threads long-lived
   THREADS_USER_ID      id numerico dell'account Threads (opzionale)
+  FB_PAGE_TOKEN        Page access token della Pagina "Offerte Spaziali"
+                       (Secret GitHub; se manca, Facebook viene saltato)
+  FB_PAGE_ID           id numerico della Pagina Facebook (predef.
+                       61597598932469)
   SITE_URL             indirizzo del sito (predef. GitHub Pages)
   MAX_SLIDES           quante foto al massimo nel carosello (predef. 6)
+  ERRORS_ONLY=1        pubblica solo gli errori di prezzo di oggi
+                       (corsa su push di index.html); senza, corsa
+                       completa (errori + offerte piu' scontate)
   DRY_RUN=1            stampa slide e testi senza chiamare Meta
   --prepare-only       genera solo le immagini con prezzo in
                        img/social/ (step del workflow prima del
                        commit+push): niente Meta, niente stato
+  --errors-only        come ERRORS_ONLY=1
 Lo stato delle schede gia' pubblicate sta in tools/social_state.json
-(separato per Instagram e Threads: se un social fallisce, l'altro riprova
-il giorno dopo).
+(separato per Instagram, Threads e Facebook: se un social fallisce,
+l'altro riprova il giorno dopo; una scheda gia' pubblicata su un
+social non viene mai ripubblicata su quello).
 """
 import glob, io, json, os, re, struct, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime
@@ -89,7 +114,10 @@ IG_PAGE_NAME = 'Offerte Spaziali'
 IG_USERNAME = os.environ.get('IG_USERNAME', 'offertespaziali.it').strip()
 TH_TOKEN = os.environ.get('THREADS_ACCESS_TOKEN', '').strip()
 TH_USER_ID = os.environ.get('THREADS_USER_ID', '').strip()
+FB_PAGE_TOKEN = os.environ.get('FB_PAGE_TOKEN', '').strip()
+FB_PAGE_ID = os.environ.get('FB_PAGE_ID', '61597598932469').strip()
 MAX_SLIDES = int(os.environ.get('MAX_SLIDES', '6'))
+ERRORS_ONLY = os.environ.get('ERRORS_ONLY') == '1' or '--errors-only' in sys.argv
 DRY = os.environ.get('DRY_RUN') == '1'
 
 
@@ -168,6 +196,23 @@ def th_text(slides, errori):
         del lines[2]
         txt = '\n'.join(lines)
     return txt[:500]
+
+
+def fb_caption(slides, errori):
+    """Didascalia Facebook: il link al sito qui E' cliccabile."""
+    head = '🚨 Errori di prezzo di oggi su Amazon ⚡' if errori else '🛸 Offerte del giorno su Amazon ⚡'
+    lines = [head, '']
+    for i, c in enumerate(slides, 1):
+        riga = '%d. %s: %s' % (i, short(c['titolo']), c['prezzo'])
+        if c['prima']:
+            riga += ' invece di %s' % c['prima']
+        if c['sconto']:
+            riga += ' (%s)' % c['sconto']
+        lines.append(riga)
+    lines += ['', '⚠️ Prezzi verificati oggi: controlla il prezzo su Amazon prima di acquistare, possono cambiare in fretta.',
+              '🔗 Tutte le offerte: %s' % SITE,
+              '#offerte #erroridiprezzo #amazon #sconti']
+    return '\n'.join(lines)
 
 
 def poll_status(base, container_id, token, field):
@@ -653,6 +698,44 @@ def publish_threads(slides, text):
     return pub.get('id')
 
 
+def publish_facebook(slides, caption):
+    """Ritorna l'id del post pubblicato sulla Pagina. Solleva ApiError se fallisce.
+
+    Una foto: POST /{page-id}/photos (url + caption). Piu' foto:
+    una POST /{page-id}/photos con published=false per foto (foto non
+    pubblicate, ritornano l'id), poi POST /{page-id}/feed con
+    attached_media (lista JSON di {"media_fbid": id}) e message.
+    Meta scarica le foto dagli URL pubblici GitHub Pages (preparati da
+    prepare_images con wait_live=True, come per Instagram/Threads)."""
+    if not FB_PAGE_TOKEN:
+        raise ApiError('manca FB_PAGE_TOKEN: la Pagina Facebook viene saltata '
+                       '(vedi tools/SOCIAL_SETUP.md passo 6 per creare il Secret)')
+    if not FB_PAGE_ID:
+        raise ApiError('manca FB_PAGE_ID: id della Pagina Facebook non configurato')
+    slides, urls = prepare_images(slides, wait_live=True)
+    if len(urls) == 1:
+        print('Facebook: pubblico foto "%s" (%s)'
+              % (short(slides[0]['titolo'], 45), urls[0]))
+        pub = api('POST', '%s/%s/photos' % (FB, FB_PAGE_ID),
+                  {'url': urls[0], 'caption': caption,
+                   'access_token': FB_PAGE_TOKEN})
+        return pub.get('post_id') or pub.get('id')
+    fbids = []
+    for c, u in zip(slides, urls):
+        r = api('POST', '%s/%s/photos' % (FB, FB_PAGE_ID),
+                {'url': u, 'published': 'false', 'access_token': FB_PAGE_TOKEN})
+        print('Facebook: foto non pubblicata %s per "%s"'
+              % (r.get('id'), short(c['titolo'], 45)))
+        if not r.get('id'):
+            raise ApiError('Facebook: /photos senza id: %s' % r)
+        fbids.append(r['id'])
+    attached = json.dumps([{'media_fbid': fid} for fid in fbids])
+    pub = api('POST', '%s/%s/feed' % (FB, FB_PAGE_ID),
+              {'message': caption, 'attached_media': attached,
+               'access_token': FB_PAGE_TOKEN})
+    return pub.get('id')
+
+
 def pick_slides(errori, offerte, done, limit):
     """Slide per un social: errori prima, poi offerte; solo quelle non ancora
     pubblicate SU QUEL social e con immagine pubblica."""
@@ -672,30 +755,44 @@ def main():
     try:
         state = json.load(open(STATE))
     except Exception:
-        state = {'instagram': [], 'threads': []}
+        state = {'instagram': [], 'threads': [], 'facebook': []}
     done_ig = set(state.get('instagram', []))
     done_th = set(state.get('threads', []))
+    done_fb = set(state.get('facebook', []))
     errori = [c for c in cards['errori_oggi']]
-    offerte = sorted(cards['offerte'], key=lambda c: -c['pct'])
+    # Modalita' solo-errori (corsa su push di index.html): solo gli errori
+    # di prezzo di oggi, niente offerte normali. La corsa delle 09:00
+    # resta completa (errori + offerte piu' scontate).
+    offerte = [] if ERRORS_ONLY else sorted(cards['offerte'], key=lambda c: -c['pct'])
+    if ERRORS_ONLY:
+        print('Modalita\' solo-errori: pubblico solo gli errori di prezzo '
+              'di oggi (%d in griglia).' % len(errori))
     slides_ig = pick_slides(errori, offerte, done_ig, MAX_SLIDES)
     slides_th = pick_slides(errori, offerte, done_th, MAX_SLIDES)
-    if not slides_ig and not slides_th:
+    slides_fb = pick_slides(errori, offerte, done_fb, MAX_SLIDES)
+    if not slides_ig and not slides_th and not slides_fb:
         print('Nessuna scheda nuova per i social.')
         return 0
     if '--prepare-only' in sys.argv:
         # Solo generazione immagini con prezzo (step del workflow prima
         # del commit+push di img/social/): niente Meta, niente stato.
-        tutte = {c['id']: c for c in slides_ig + slides_th}
+        tutte = {c['id']: c for c in slides_ig + slides_th + slides_fb}
         prep, urls = prepare_images(list(tutte.values()))
         print('Immagini con prezzo pronte: %d' % len(prep))
         for c, u in zip(prep, urls):
             print('- %s | %s' % (short(c['titolo'], 45), u))
         return 0
     if DRY:
-        for nome, slides in (('INSTAGRAM', slides_ig), ('THREADS', slides_th)):
+        for nome, slides in (('INSTAGRAM', slides_ig), ('THREADS', slides_th),
+                             ('FACEBOOK', slides_fb)):
             prep, urls = prepare_images(slides)
             ha_errori = any(c['errore'] for c in prep)
-            txt = ig_caption(prep, ha_errori) if nome == 'INSTAGRAM' else th_text(prep, ha_errori)
+            if nome == 'INSTAGRAM':
+                txt = ig_caption(prep, ha_errori)
+            elif nome == 'THREADS':
+                txt = th_text(prep, ha_errori)
+            else:
+                txt = fb_caption(prep, ha_errori)
             print('--- %s: %d slide ---' % (nome, len(prep)))
             for c, u in zip(prep, urls):
                 print('- %s | %s | %s | %s' % (c['titolo'], c['prezzo'], c['sconto'], u))
@@ -703,10 +800,14 @@ def main():
             for c, u in zip(prep, urls):
                 print('- %s -> %s' % (os.path.join(SOCIAL_IMG_DIR, u.rsplit('/', 1)[-1]), u))
             print('--- %s testo (%d caratteri) ---\n%s' % (nome, len(txt), txt))
+            if nome == 'FACEBOOK' and not FB_PAGE_TOKEN:
+                print('--- FACEBOOK: saltato in una corsa vera perche\' '
+                      'FB_PAGE_TOKEN non configurato (vedi '
+                      'tools/SOCIAL_SETUP.md passo 6) ---')
         print('DRY RUN: niente pubblicato.')
         return 0
-    if not IG_USER_TOKEN and not IG_PAGE_TOKEN and not TH_TOKEN:
-        print('Token social non configurati (IG_USER_TOKEN / THREADS_ACCESS_TOKEN): niente da fare.')
+    if not IG_USER_TOKEN and not IG_PAGE_TOKEN and not TH_TOKEN and not FB_PAGE_TOKEN:
+        print('Token social non configurati (IG_USER_TOKEN / THREADS_ACCESS_TOKEN / FB_PAGE_TOKEN): niente da fare.')
         print('Vedi tools/SOCIAL_SETUP.md per la configurazione.')
         return 0
     risultati, falliti = {}, False
@@ -740,6 +841,20 @@ def main():
         risultati['threads'] = 'niente di nuovo'
     else:
         risultati['threads'] = 'saltato (token non configurato)'
+    if FB_PAGE_TOKEN and slides_fb:
+        try:
+            slides_fb_ok, _ = prepare_images(slides_fb)
+            pid = publish_facebook(slides_fb_ok, fb_caption(slides_fb_ok, any(c['errore'] for c in slides_fb_ok)))
+            risultati['facebook'] = 'pubblicato %s' % pid
+            state['facebook'] = sorted(done_fb | {c['id'] for c in slides_fb_ok})
+        except ApiError as e:
+            risultati['facebook'] = 'ERRORE: %s' % e
+            falliti = True
+    elif not slides_fb:
+        risultati['facebook'] = 'niente di nuovo'
+    else:
+        risultati['facebook'] = ('saltato (FB_PAGE_TOKEN non configurato: '
+                                 'vedi tools/SOCIAL_SETUP.md passo 6)')
     json.dump(state, open(STATE, 'w'), indent=1)
     for k, v in risultati.items():
         print('%s: %s' % (k.capitalize(), v))

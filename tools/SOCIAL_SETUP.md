@@ -1,10 +1,24 @@
-# Pubblicazione automatica su Instagram e Threads
+# Pubblicazione automatica su Instagram, Threads e Facebook
 
 Ogni giorno alle 09:00 il workflow **Pubblica sui social** (`.github/workflows/social.yml`)
 prende le schede nuove di `index.html` — prima gli errori di prezzo di oggi,
 poi le offerte più scontate (max 6 foto) — e le pubblica in un carosello su
-Instagram **offertespaziali.it** e su Threads **offertespaziali.it**, con foto,
-testo e link al sito. Niente pubblicazione su salvo.grc, mai.
+Instagram **offertespaziali.it**, su Threads **offertespaziali.it** e sulla
+Pagina Facebook **Offerte Spaziali**, con foto, testo e link al sito.
+Niente pubblicazione su salvo.grc, mai.
+
+**Errori subito, non solo alle 09:00.** Lo stesso workflow scatta anche a
+ogni push di `index.html` (gli aggiornamenti offerte girano ogni 2 ore):
+in quella corsa pubblica **solo gli errori di prezzo di oggi** non ancora
+pubblicati su quel social (`ERRORS_ONLY=1`). Un errore nuovo arriva così
+sui social entro pochi minuti dall'aggiornamento del sito. Le offerte
+normali restano solo nella corsa completa delle 09:00. Le corse non si
+accavallano mai (concurrency `social`: se una corsa è in corso, l'altra
+aspetta in coda) e una scheda già pubblicata su un social non viene mai
+ripubblicata su quello (stato in `tools/social_state.json`, separato per
+social). Il trigger su push scatta solo per `index.html`: i commit del bot
+che salvano `social_state.json` o `img/social/` non fanno ripartire il
+workflow (niente loop).
 
 **Prezzi nelle foto, link solo in bio.** Ogni foto del carosello ha il prezzo
 sovraimpresso in una banda scura in basso (prezzo grande + prezzo vecchio
@@ -39,6 +53,7 @@ Repo → Settings → Secrets and variables → Actions → scheda **Secrets**
 | `IG_USER_TOKEN` | Secret | Token utente Facebook long-lived (passo 3) |
 | `IG_PAGE_TOKEN` | Secret (facoltativo) | Token della Pagina Facebook: **non serve** con Facebook Login for Business. Il workflow di rinnovo prova a derivarlo ma non fallisce se non ci riesce; la pubblicazione usa direttamente `IG_USER_TOKEN` + `IG_USER_ID` |
 | `THREADS_ACCESS_TOKEN` | Secret | Token Threads long-lived (passo 4) |
+| `FB_PAGE_TOKEN` | Secret | **Page access token della Pagina "Offerte Spaziali" (passo 6). Finché è vuoto, Facebook viene saltato e Instagram/Threads pubblicano comunque** |
 | `META_APP_ID` | Secret | ID dell'app Meta (passo 2) |
 | `META_APP_SECRET` | Secret | Segreto dell'app Meta (passo 2) |
 | `GH_SECRETS_PAT` | Secret | PAT GitHub per aggiornare i Secret (passo 5) |
@@ -156,7 +171,67 @@ serve un Personal Access Token, usato solo dal workflow di rinnovo.
 > l'anno, non ogni 60 giorni). GitHub revoca inoltre i PAT inutilizzati da
 > 12 mesi: il giro settimanale usa questo PAT, quindi non succede.
 
-## Passo 6 — Prova in dry-run, poi prima pubblicazione vera
+## Passo 6 — Token Pagina Facebook (solo Salvatore, ~10 minuti)
+
+Senza questo passo il workflow gira lo stesso, ma Facebook viene saltato
+con il log "FB_PAGE_TOKEN non configurato" e Instagram/Threads pubblicano
+comunque. Il token serve solo per pubblicare sulla Pagina: un Page access
+token ricavato da un token utente long-lived **non scade**, quindi è una
+tantum (da rifare solo se revochi l'app, cambi password Facebook o perdi
+il ruolo di amministratore della Pagina).
+
+**Cosa ti serve prima:** l'app Meta "Offerte Spaziali" (passo 2) e il suo
+segreto app (`META_APP_SECRET`, già nel Secret del repo). Tu devi essere
+amministratore della Pagina Facebook "Offerte Spaziali".
+
+1. Vai su <https://developers.facebook.com/tools/explorer/> (Graph API
+   Explorer) e accedi con Facebook (account collegato a
+   offertespaziali.it@gmail.com).
+2. In alto a destra seleziona l'app **Offerte Spaziali** e, sotto,
+   **Token utente** → **Genera token di accesso**.
+3. Nella finestra dei permessi spunta `pages_manage_posts`,
+   `pages_read_engagement` e `pages_show_list` → **Genera token di
+   accesso** → approva con Facebook. Copia il token breve (dura circa
+   1 ora: è normale) e tienilo da parte: **non** incollarlo nel Secret,
+   serve solo per i passi qui sotto.
+4. Scambia il token breve con uno long-lived (da ~60 giorni): apri nel
+   browser questo indirizzo, sostituendo `ID_APP` con `1713358763633793`,
+   `SEGRETO_APP` con il segreto dell'app (dashboard app → Impostazioni →
+   Di base → Chiave segreta dell'app → Mostra) e `TOKEN_BREVE` con il
+   token del passo 3:
+   `https://graph.facebook.com/v26.0/oauth/access_token?grant_type=fb_exchange_token&client_id=ID_APP&client_secret=SEGRETO_APP&fb_exchange_token=TOKEN_BREVE`
+   La pagina mostra un JSON con `access_token`: copialo, è il token
+   utente long-lived.
+5. Ricava il Page token: apri nel browser questo indirizzo, sostituendo
+   `TOKEN_LUNGO` con il token del passo 4:
+   `https://graph.facebook.com/v26.0/me/accounts?fields=name,access_token&access_token=TOKEN_LUNGO`
+   La pagina mostra un JSON con la lista delle Pagine: trova
+   `"name": "Offerte Spaziali"` e copia il suo `access_token`. Quello è
+   il **Page access token**: non scade (perché deriva da un token utente
+   long-lived).
+6. Repo → Settings → Secrets and variables → Actions → scheda **Secrets**
+   → **New repository secret** → nome `FB_PAGE_TOKEN` → incolla il Page
+   token del passo 5 → Add secret.
+7. Verifica: repo → **Actions** → **Pubblica sui social** → **Run
+   workflow** → spunta **dry_run** → Run. Nel log deve comparire la
+   sezione `--- FACEBOOK: N slide ---` con le slide e il testo, **senza**
+   la riga "saltato ... FB_PAGE_TOKEN non configurato". Se c'è quella
+   riga, il Secret è vuoto o sbagliato: ricontrolla il passo 6.
+8. Da lì in poi Facebook pubblica da solo: corsa completa alle 09:00 e
+   corsa solo-errori a ogni push di `index.html`. Se un giorno il log
+   dice che Facebook è saltato, il token è stato revocato: rifai i
+   passi 3–6.
+
+> Nota: il workflow settimanale di rinnovo (`social-refresh.yml`) prova
+> anche a derivare `FB_PAGE_TOKEN` da solo dal token Instagram rinnovato:
+> con il token attuale (business-scoped, Facebook Login for Business)
+> `/me/accounts` restituisce 0 Pagine, quindi non ci riesce ed è atteso
+> — `FB_PAGE_TOKEN` resta quello creato a mano qui sopra e il rinnovo
+> non fallisce per questo. Se in futuro il token Instagram tornasse a
+> vedere le Pagine, il rinnovo salverebbe il Page token anche come
+> `FB_PAGE_TOKEN` da solo.
+
+## Passo 7 — Prova in dry-run, poi prima pubblicazione vera
 
 1. Repo → **Actions** → **Pubblica sui social** → **Run workflow** →
    spunta **dry_run** → Run. La run deve essere verde e il log deve
@@ -167,8 +242,9 @@ serve un Personal Access Token, usato solo dal workflow di rinnovo.
 2. Se il dry-run è a posto, lancia di nuovo **senza** dry_run: pubblica
    il primo carosello vero. Controlla poi su Instagram e Threads che il
    post ci sia.
-3. Da lì in poi è automatico: ogni giorno alle 09:00, solo schede nuove.
-   Se un giorno non ci sono schede nuove, non pubblica niente.
+3. Da lì in poi è automatico: ogni giorno alle 09:00 (corsa completa),
+   più una corsa solo-errori a ogni push di `index.html`. Se un giorno
+   non ci sono schede nuove, non pubblica niente.
 
 ### Come funziona il flusso con le immagini con prezzo (per chi tocca il workflow)
 
@@ -179,7 +255,9 @@ non trova le foto):
 1. **Genera immagini**: `pip install pillow` e
    `python3 tools/social_post.py --prepare-only` — valida le slide,
    genera `img/social/<id>-<data>.jpg` (prezzo sovraimpresso) e cancella
-   quelle più vecchie di 7 giorni. Niente Meta, niente stato.
+   quelle più vecchie di 7 giorni. Niente Meta, niente stato. Nelle
+   corse su push di `index.html` lo script gira con `ERRORS_ONLY=1`
+   (solo errori di prezzo di oggi).
 2. **Push immagini**: commit+push di `img/social/` su main (stesso
    giro con pull --rebase + retry dello step che salva lo stato).
 3. **Pubblica**: `python3 tools/social_post.py` — riusa le immagini già
@@ -188,6 +266,14 @@ non trova le foto):
    file nuovi) e solo dopo crea i contenitori Meta con quegli URL.
    Se un URL non diventa live, il job va in rosso con il motivo invece
    di pubblicare foto rotte.
+
+Il trigger su push (`paths: index.html`) fa partire la corsa
+solo-errori: lo step di pubblicazione riceve `ERRORS_ONLY=1` quando
+`github.event_name == 'push'` (o quando l'input manuale `errors_only`
+è true). La corsa delle 09:00 (`schedule`) e quella manuale senza
+`errors_only` restano complete. La `concurrency: group: social` con
+`cancel-in-progress: false` mette in coda le corse invece di farle
+correre insieme: niente doppie pubblicazioni.
 
 Righe esatte da mettere nel workflow (step 1 e 2, subito dopo
 `uses: actions/checkout@v4` e prima dello step "Pubblica su Instagram
@@ -254,6 +340,12 @@ comunque. Se Pillow manca, lo script fallisce con il messaggio chiaro
   - **Threads**: chiama `refresh_access_token` (`th_refresh_token`) e
     aggiorna `THREADS_ACCESS_TOKEN` (60 giorni dalla data del rinnovo).
     Il token deve avere almeno 24 ore: il giro settimanale lo garantisce.
+  - **Facebook**: `FB_PAGE_TOKEN` non scade (Page token da token utente
+    long-lived) e non viene rinnovato qui: il rinnovo prova solo a
+    derivarlo da `/me/accounts` con il token Instagram rinnovato e, se
+    ci riesce, lo salva anche come `FB_PAGE_TOKEN`. Con il token attuale
+    (business-scoped) non ci riesce ed è atteso: resta quello creato a
+    mano al passo 6.
 - **Se un token è già scaduto**, il rinnovo è impossibile per tutti e due:
   il job fallisce con il messaggio `RINNOVO FALLITO` e serve rifare i
   passi 3/4 per quel social. Finché il giro settimanale gira, non succede.
@@ -267,8 +359,16 @@ comunque. Se Pillow manca, lo script fallisce con il messaggio chiaro
 
 ## Limiti noti
 
-- 1 post al giorno, max 6 slide (carosello). Niente Reels, niente Storie
-  (servirebbero video e un flusso diverso).
+- 1 post completo al giorno (09:00), max 6 slide (carosello), più 1 post
+  solo-errori a ogni aggiornamento offerte che introduce un errore nuovo
+  (max 1 corsa per push di `index.html`, in coda se una corsa è già in
+  corso). Niente Reels, niente Storie (servirebbero video e un flusso
+  diverso).
+- Facebook pubblica sulla Pagina "Offerte Spaziali" le stesse foto con
+  prezzo e una didascalia con link cliccabile al sito; con più foto usa
+  un post con `attached_media` (album), non un carosello nativo.
+  Finché il Secret `FB_PAGE_TOKEN` è vuoto, Facebook viene saltato e
+  gli altri social pubblicano comunque.
 - Le foto del carosello vengono ritagliate in base alla prima immagine.
 - La didascalia Instagram non ha link cliccabili: dice "link in bio".
   Su Threads il link al sito è nel testo ed è cliccabile.

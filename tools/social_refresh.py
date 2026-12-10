@@ -21,6 +21,16 @@ Cosa rinnova:
     questo flusso: se non si riesce a derivarlo, il rinnovo NON fallisce;
     la pubblicazione usa direttamente IG_USER_TOKEN + IG_USER_ID (vedi
     tools/social_post.py).
+  Facebook: la pubblicazione usa un Page access token (Secret
+    FB_PAGE_TOKEN, vedi tools/SOCIAL_SETUP.md passo 6). Un Page token
+    ricavato da un token utente long-lived non scade, quindi il passo 6
+    e' una tantum e NON serve un rinnovo settimanale. Questo script ci
+    prova comunque: se /me/accounts (con il token IG rinnovato)
+    restituisce una Pagina, salva il suo Page token anche come
+    FB_PAGE_TOKEN. Con il token attuale (business-scoped, Facebook
+    Login for Business) /me/accounts restituisce 0 Pagine: e' atteso,
+    FB_PAGE_TOKEN resta come creato a mano al passo 6 e il rinnovo non
+    fallisce per questo.
   THREADS_ACCESS_TOKEN (Threads, long-lived, ~60 giorni):
     GET graph.threads.net/refresh_access_token
       ?grant_type=th_refresh_token&access_token=<token attuale>
@@ -226,12 +236,20 @@ def refresh_instagram():
     set_secret('IG_USER_TOKEN', new_token)
     if page_token:
         set_secret('IG_PAGE_TOKEN', page_token)
+        # Stesso Page token: vale anche per pubblicare sulla Pagina
+        # Facebook (Secret FB_PAGE_TOKEN, passo 6). Se /me/accounts non
+        # restituisce Pagine (token business-scoped), FB_PAGE_TOKEN resta
+        # quello creato a mano e non viene toccato.
+        set_secret('FB_PAGE_TOKEN', page_token)
         print('Instagram: token rinnovato, valido circa %d giorni; IG id %s; '
-              'IG_PAGE_TOKEN derivato e salvato.' % (giorni, IG_USER_ID))
+              'IG_PAGE_TOKEN derivato e salvato; FB_PAGE_TOKEN derivato e '
+              'salvato (stesso Page token).' % (giorni, IG_USER_ID))
     else:
         print('Instagram: token rinnovato, valido circa %d giorni; IG id %s; '
               'IG_PAGE_TOKEN resta vuoto (non serve: la pubblicazione usa '
-              'IG_USER_TOKEN + IG_USER_ID).' % (giorni, IG_USER_ID))
+              'IG_USER_TOKEN + IG_USER_ID). FB_PAGE_TOKEN non derivabile da '
+              'questo token (business-scoped): resta quello creato a mano '
+              'al passo 6, vedi tools/SOCIAL_SETUP.md.' % (giorni, IG_USER_ID))
     return giorni
 
 
