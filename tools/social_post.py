@@ -177,7 +177,7 @@ def ig_caption(slides, errori):
         lines.append(riga)
     lines += ['', '⚠️ Prezzi verificati oggi: controlla il prezzo su Amazon prima di acquistare, possono cambiare in fretta.',
               '🔗 Tutte le offerte: %s' % SITE_SHORT,
-              '#offerte #erroridiprezzo #amazon #sconti']
+              '#offerte #erroridiprezzo #amazon #sconti #offertaamazon #scontiamazon #risparmio #offertedelgiorno']
     txt = '\n'.join(lines)
     return txt[:2200]
 
@@ -212,7 +212,7 @@ def fb_caption(slides, errori):
         lines.append(riga)
     lines += ['', '⚠️ Prezzi verificati oggi: controlla il prezzo su Amazon prima di acquistare, possono cambiare in fretta.',
               '🔗 Tutte le offerte: %s' % SITE,
-              '#offerte #erroridiprezzo #amazon #sconti']
+              '#offerte #erroridiprezzo #amazon #sconti #offertaamazon #scontiamazon #risparmio #offertedelgiorno']
     return '\n'.join(lines)
 
 
