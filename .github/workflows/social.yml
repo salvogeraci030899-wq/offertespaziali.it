@@ -3,6 +3,9 @@ name: Pubblica sui social
 on:
   schedule:
     - cron: '0 8 * * *'
+  push:
+    paths:
+      - index.html
   workflow_dispatch:
     inputs:
       dry_run:
@@ -12,6 +15,10 @@ on:
       max_slides:
         description: 'Quante foto al massimo nel carosello'
         default: '6'
+      errors_only:
+        description: 'Solo errori di prezzo di oggi (true/false)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,6 +30,8 @@ concurrency:
 jobs:
   pubblica:
     runs-on: ubuntu-latest
+    env:
+      ERRORS_ONLY: ${{ (github.event_name == 'push' || inputs.errors_only) && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Installa Pillow e genera immagini con prezzi
@@ -40,11 +49,12 @@ jobs:
             git commit -m "Social: immagini con prezzi del $(date +%F)"
             for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
           fi
-      - name: Pubblica su Instagram e Threads
+      - name: Pubblica su Instagram, Threads e Facebook
         env:
           IG_USER_TOKEN: ${{ secrets.IG_USER_TOKEN }}
           IG_PAGE_TOKEN: ${{ secrets.IG_PAGE_TOKEN }}
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           IG_USERNAME: ${{ vars.IG_USERNAME || 'offertespaziali.it' }}
           MAX_SLIDES: ${{ github.event.inputs.max_slides || '6' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
@@ -60,3 +70,4 @@ jobs:
             git commit -m "Social: schede pubblicate"
             for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
           fi
+
