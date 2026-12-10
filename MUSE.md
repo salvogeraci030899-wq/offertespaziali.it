@@ -23,6 +23,12 @@ Tutto il resto del file (stile, script, dock, opzioni, intestazioni) **non va to
 - Il testo alternativo (`alt`) **non basta**: viene scritto dal titolo e non rivela un'immagine sbagliata. Vale solo l'immagine vista.
 - Se non riesci a verificare l'immagine, non pubblicare la scheda.
 
+## Struttura delle griglie (controllo obbligatorio)
+
+- **Tutte** le schede di `grid-main` devono stare **dentro** il `<div class="grid" id="grid-main">...</div>`: nessun `</div>` vagante tra una scheda e l'altra, e il `</div>` di chiusura della griglia va solo dopo l'ultima scheda, subito prima del pulsante «Mostra altre». Stessa regola per le altre griglie.
+- Prima di pubblicare, verifica che il numero di schede **dentro** `grid-main` sia uguale al totale delle schede del catalogo (es. con un parser HTML): se è minore, c'è un `</div>` di troppo che ha chiuso la griglia in anticipo.
+- Bug già successo il 2026-12-10: un `</div>` di troppo dopo la scheda 68 aveva lasciato 18 schede fuori dalla griglia — sempre visibili in fondo, mai ordinate per sconto e mai nascoste da «Mostra altre» — e il sito mostrava 42 schede invece di 24 con «44 rimaste» invece di «62 rimaste».
+
 ## Pagina Coupon e tasto Opzioni
 
 - Telegram e Opzioni stanno in alto a destra in **ogni** pagina (home: nell'header; altre pagine: nella riga `.topbar` col `brand-mini`), e **scorrono via con la pagina: NON fissi** (niente `position:fixed`, niente barra slim). Non rimettere Opzioni nel dock.
