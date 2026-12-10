@@ -17,6 +17,12 @@ Tutto il resto del file (stile, script, dock, opzioni, intestazioni) **non va to
 - `grid-errori-ieri` contiene solo gli errori di ieri (mai più vecchi): ogni giorno gli errori di oggi passano in `grid-errori-ieri` e quelli di ieri escono.
 - Quando una scheda esce da `grid-main`, toglila anche da `grid-coupon` (vedi sotto).
 
+## Immagine della scheda (controllo obbligatorio)
+
+- L'immagine di una scheda deve mostrare **quel prodotto e solo quello**. Prima di pubblicare una scheda, **apri l'immagine e confrontala col titolo**: se mostra un altro prodotto (es. un profumo al posto di un powerbank, una tastiera al posto di una giacca), la scheda **non va pubblicata** e va tolta subito se è già online.
+- Il testo alternativo (`alt`) **non basta**: viene scritto dal titolo e non rivela un'immagine sbagliata. Vale solo l'immagine vista.
+- Se non riesci a verificare l'immagine, non pubblicare la scheda.
+
 ## Pagina Coupon e tasto Opzioni
 
 - Telegram e Opzioni stanno in alto a destra in **ogni** pagina (home: nell'header; altre pagine: nella riga `.topbar` col `brand-mini`), e **scorrono via con la pagina: NON fissi** (niente `position:fixed`, niente barra slim). Non rimettere Opzioni nel dock.
