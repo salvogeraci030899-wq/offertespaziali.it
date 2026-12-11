@@ -29,7 +29,7 @@ Qui sul canale arrivano le offerte migliori appena escono, con foto, prezzo e sc
 
 TASTI = {'inline_keyboard': [
     [{'text': '🛸 Apri il sito', 'url': SITE}],
-    [{'text': '🔥 Offerte del giorno', 'url': SITE + '#offerte'}, {'text': '🚨 Errori di ieri', 'url': SITE + '#ieri'}],
+    [{'text': '🔥 Offerte del giorno', 'url': SITE + '#offerte'}, {'text': '🚨 Errori di prezzo', 'url': SITE + '#errori'}],
     [{'text': '💬 Entra nel gruppo', 'url': GROUP}],
     [{'text': '📲 Installa l\'app sul telefono', 'url': SITE + '#opzioni'}],
 ]}
