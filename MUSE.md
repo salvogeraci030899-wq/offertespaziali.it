@@ -1,13 +1,19 @@
 # Guida per aggiornare offertespaziali.it
 
-Il sito è un solo file, `index.html`. Ogni giorno si aggiornano **solo** le schede dentro queste tre griglie:
+Il sito è un solo file, `index.html`. Ogni giorno si aggiornano **solo** le schede dentro queste quattro griglie:
 
 | Griglia | Dove si vede | Cosa contiene |
 |---|---|---|
-| `<div class="grid" id="grid-errori-oggi">` | pagina Oggi | errori di prezzo segnalati oggi |
-| `<div class="grid" id="grid-main">` | pagina Offerte (e le 4 più scontate in Oggi) | **catalogo**: tutte le offerte valide, senza limite di numero |
-| `<div class="grid" id="grid-errori-ieri">` | pagina Ieri | errori di prezzo di ieri |
+| `<div class="grid" id="grid-errori-oggi">` | pagina Errori (sopra) | errori di prezzo segnalati oggi |
+| `<div class="grid" id="grid-main">` | pagina Offerte, che è anche la home (le 4 più scontate in evidenza sopra il catalogo) | **catalogo**: tutte le offerte valide, senza limite di numero |
+| `<div class="grid" id="grid-errori-ieri">` | pagina Errori (sotto gli errori di oggi) | errori di prezzo di ieri |
 | `<div class="grid" id="grid-coupon">` | pagina Coupon | **copia** delle schede di `grid-main` con badge `Coupon`: solo prodotti con coupon Amazon attivo e verificato |
+
+## Pagine e dock (struttura dal 2026-12-11)
+
+- Pagine JS (`PAGES` in `index.html`): `offerte` (home = catalogo con KPI, evidenza top-4, ricerca/filtri e `grid-main`), `errori` (errori di oggi + errori di ieri), `coupon`, `guide` (link agli articoli), `opzioni`. Non esistono più le pagine `oggi` e `ieri`: ogni `data-go="oggi"`/`"ieri"` va convertito (`oggi` → `offerte`, `ieri` → `errori`).
+- Dock (4 tasti, icone tutte diverse): Offerte (tag) | Errori (triangolo di allerta, con badge rosso `id="badge-errori"` col numero di errori di oggi, nascosto se 0) | Coupon (forbici) | Guide (libro). Opzioni resta fuori dalla dock (ingranaggio in alto a destra).
+- Il badge errori è calcolato dal JS contando le card in `grid-errori-oggi`: non scriverlo a mano, si aggiorna da solo a ogni push.
 
 Tutto il resto del file (stile, script, dock, opzioni, intestazioni) **non va toccato**. Aggiorna anche le date nei titoli delle sezioni e i numeri del riepilogo (offerte del giorno, errori, sconto massimo).
 
@@ -42,7 +48,7 @@ Tutto il resto del file (stile, script, dock, opzioni, intestazioni) **non va to
 - Telegram e Opzioni stanno in alto a destra in **ogni** pagina (home: nell'header; altre pagine: nella riga `.topbar` col `brand-mini`), e **scorrono via con la pagina: NON fissi** (niente `position:fixed`, niente barra slim). Non rimettere Opzioni nel dock.
 - Il cambio tema rapido in home (`#quick-theme`) è stato **rimosso** su richiesta di Salvatore: il tema si cambia solo dalla pagina Opzioni (segmento Tema: Auto/Chiaro/Scuro). Non rimettere il tasto luna/sole in home. Il JS fa già `if(qt)` quindi non si rompe; la regola CSS `#quick-theme` rimasta è inutilizzata.
 - Coupon: solo prodotti con coupon Amazon attivo e verificato dalla fonte. **Mai codici sconto inventati**: su Amazon non esistono codici da inserire al checkout, solo coupon da ritagliare sulla pagina del prodotto.
-- Quando una scheda con badge `Coupon` entra in `grid-main`, copiala identica anche in `grid-coupon`; quando esce da `grid-main` (scaduta o prezzo tornato normale), toglila anche da `grid-coupon`. Aggiorna la data nel titolo «Coupon attivi - …» e il conteggio nella link-card «Coupon Amazon» in home.
+- Quando una scheda con badge `Coupon` entra in `grid-main`, copiala identica anche in `grid-coupon`; quando esce da `grid-main` (scaduta o prezzo tornato normale), toglila anche da `grid-coupon`. Aggiorna la data nel titolo «Coupon attivi - …».
 
 ## Catalogo ampio
 
