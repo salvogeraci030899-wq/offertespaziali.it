@@ -47,6 +47,10 @@ Tutto il resto del file (stile, script, dock, opzioni) **non va toccato**. Aggio
 - Coupon: solo prodotti con coupon Amazon attivo e verificato dalla fonte. **Mai codici sconto inventati**: su Amazon non esistono codici da inserire al checkout, solo coupon da ritagliare sulla pagina del prodotto.
 - Quando una scheda con badge `Coupon` entra in `grid-main`, copiala identica anche in `grid-coupon`; quando esce da `grid-main` (scaduta o prezzo tornato normale), toglila anche da `grid-coupon`. Aggiorna la data nel sottotitolo della pagina Coupon («Coupon Amazon attivi, verificati il …») e il conteggio nella link-card «Coupon Amazon» in home.
 
+## Alieno in cima
+
+- L'alieno a testa in giù (`#aliena-cima`, immagine `logo-96.png` ruotata di 180°) appare in alto a destra quando si scorre la pagina e al tocco torna in cima. Non toccarlo: è un elemento fisso del sito, fuori dalle griglie.
+
 ## Catalogo ampio
 
 Nel catalogo (`grid-main`) puoi mettere quante offerte vuoi, anche 100-300: offerte del giorno, prezzi scontati, minimi storici, coupon, offerte lampo. Il sito le ordina per data di verifica decrescente (le più recenti prima; si può cambiare in sconto, prezzo, risparmio o nome), mostra 24 schede alla volta con «Mostra altre», e crea da solo i filtri per categoria in base alle schede presenti. La data si legge dalla nota «Prezzo verificato il …» di ogni scheda: compilala sempre con giorno e ora.
