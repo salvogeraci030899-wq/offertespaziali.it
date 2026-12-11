@@ -23,6 +23,14 @@ Tutto il resto del file (stile, script, dock, opzioni, intestazioni) **non va to
 - Il testo alternativo (`alt`) **non basta**: viene scritto dal titolo e non rivela un'immagine sbagliata. Vale solo l'immagine vista.
 - Se non riesci a verificare l'immagine, non pubblicare la scheda.
 
+## Prezzo e variante (controllo obbligatorio)
+
+- Il prezzo di una scheda vale per **una variante precisa** (colore, taglia, capacità). Se il prezzo dipende dalla variante, il titolo deve indicare la variante e il prezzo vecchio deve essere il prezzo di listino di **quella** variante, **non** il prezzo corrente di un'altra variante.
+- La foto deve mostrare la stessa variante del prezzo (es. prezzo Off-white → foto bianca, non nera). Foto di variante diversa = scheda da non pubblicare, come foto di prodotto diverso.
+- Preferisci il link diretto (`amazon.it/dp/ASIN`) al link di ricerca: il link di ricerca non fissa la variante e il prezzo visto dall'utente può essere un altro.
+- Se la fonte non chiarisce variante e prezzo di listino, non pubblicare la scheda finché non è verificata.
+- Incidente 2026-12-11: scheda Anker Nano Power Bank con prezzo vecchio 49,99 €, che era il prezzo corrente della variante Grafite, non il listino (69,99 €); sconto reale Off-white −59%, non −43%; foto nera con prezzo della variante bianca.
+
 ## Struttura delle griglie (controllo obbligatorio)
 
 - **Tutte** le schede di `grid-main` devono stare **dentro** il `<div class="grid" id="grid-main">...</div>`: nessun `</div>` vagante tra una scheda e l'altra, e il `</div>` di chiusura della griglia va solo dopo l'ultima scheda, subito prima del pulsante «Mostra altre». Stessa regola per le altre griglie.
