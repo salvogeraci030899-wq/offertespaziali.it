@@ -10,7 +10,7 @@
 <meta name="theme-color" id="theme-color" content="#000000"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<meta name="description" content="Offerte Amazon ed errori di prezzo verificati ogni giorno."/>
+<meta name="description" content="Offerte Amazon e probabili errori di prezzo, verificati ogni giorno."/>
 <!-- Affiliazione Amazon: scrivi qui il tuo tag (es. offertespaz-21). Vuoto = nessun tag. -->
 <meta name="amazon-tag" content=""/>
 <!-- Prezzi: auto = mostrati finche' non c'e' il tag, nascosti col tag (regole Amazon); show = sempre; hide = mai -->
@@ -27,7 +27,7 @@ var dark=t==='dark'||(t==='auto'&&!(window.matchMedia&&matchMedia('(prefers-colo
 <meta name="apple-mobile-web-app-title" content="offertespaziali.it"/>
 <meta property="og:site_name" content="offertespaziali.it"/>
 <meta property="og:title" content="offertespaziali.it"/>
-<meta property="og:description" content="Offerte Amazon ed errori di prezzo verificati ogni giorno."/>
+<meta property="og:description" content="Offerte Amazon e probabili errori di prezzo, verificati ogni giorno."/>
 <meta property="og:type" content="website"/>
 <meta property="og:url" content="https://offertespaziali.it/"/>
 <meta property="og:image" content="https://offertespaziali.it/og.jpg"/>
@@ -402,7 +402,7 @@ html.glass-anim .wall-anim{background:var(--wall-solid)}
     </header>
     <div class="kpis" aria-label="Riepilogo">
       <div class="kpi"><b>25</b><span>offerte verificate</span></div>
-      <div class="kpi k-danger"><b>1</b><span>errori di prezzo</span></div>
+      <div class="kpi k-danger"><b>1</b><span>probabili errori</span></div>
       <div class="kpi k-accent"><b>−69%</b><span>sconto massimo</span></div>
     </div>
     <section class="section" id="evidenza-section" aria-labelledby="evidenza-title">
@@ -410,11 +410,11 @@ html.glass-anim .wall-anim{background:var(--wall-solid)}
       <div class="grid" id="grid-evidenza"></div>
     </section>
     <section class="section" id="errori-evidenza-section" aria-labelledby="errori-evidenza-title">
-      <div class="section-head"><div><h2 id="errori-evidenza-title">Errori di prezzo in evidenza</h2><p>Gli errori più recenti, verificati ogni 2 ore.</p></div><button class="see-all" type="button" data-go="errori">Vedi tutti</button></div>
+      <div class="section-head"><div><h2 id="errori-evidenza-title">Probabili errori di prezzo in evidenza</h2><p>I probabili errori più recenti, verificati ogni 2 ore.</p></div><button class="see-all" type="button" data-go="errori">Vedi tutti</button></div>
       <div class="grid" id="grid-errori-evidenza"></div>
     </section>
     <button class="link-card" type="button" data-go="offerte"><span class="lc-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><span><b>Tutte le offerte del giorno</b><small>25 schede verificate, con filtri e ricerca</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-    <button class="link-card" type="button" data-go="errori"><span class="lc-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg></span><span><b>Errori di prezzo</b><small>1 segnalazione</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    <button class="link-card" type="button" data-go="errori"><span class="lc-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg></span><span><b>Probabili errori di prezzo</b><small>1 segnalazione</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
     <button class="link-card" type="button" data-go="coupon"><span class="lc-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><span><b>Coupon Amazon</b><small>0 schede con coupon attivo da ritagliare</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
     <section class="section" id="guide-articoli-section" aria-labelledby="guide-articoli-title">
       <div class="section-head"><div><h2 id="guide-articoli-title">Guide e articoli</h2><p>Guide d'acquisto con le offerte reali del sito, aggiornate ogni settimana.</p></div></div>
@@ -722,29 +722,29 @@ html.glass-anim .wall-anim{background:var(--wall-solid)}
   </section>
   <footer class="legal"><p class="legal-aff" hidden>In qualità di Affiliato Amazon io ricevo un guadagno dagli acquisti idonei.</p><p>I prezzi e la disponibilità possono cambiare: fa fede solo il prezzo su Amazon.it al momento dell'acquisto. <a href="privacy.html">Privacy e note legali</a> · <a href="https://t.me/offertespaziali_it_chat" target="_blank" rel="noopener">Contatti</a></p></footer>
   </section>
-  <section class="page" id="page-errori" data-page="errori" aria-label="Errori di prezzo">
+  <section class="page" id="page-errori" data-page="errori" aria-label="Probabili errori di prezzo">
     <div class="topbar"><button class="brand-mini" type="button" data-go="home" aria-label="offertespaziali.it, torna alla Home"><img src="logo-96.png?v=2" alt="" width="22" height="22"/><span>offerte<em>spaziali</em>.it</span></button><div class="hdr-actions"><a class="icon-btn" href="https://t.me/offertespaziali_it" target="_blank" rel="noopener" aria-label="Canale Telegram offertespaziali.it"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 4.5 2.8 11.6c-.9.4-.9 1.2 0 1.5l4.6 1.5 1.8 5.4c.2.6.9.8 1.4.4l2.6-2.2 4.9 3.6c.6.4 1.4.1 1.6-.6L22.9 5.8c.2-1-.5-1.7-1.4-1.3Z"/><path d="m7.4 14.6 9.8-6.3-7 7.2"/></svg></a><button class="icon-btn" type="button" data-go="opzioni" aria-label="Opzioni"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button></div></div>
-    <header class="hdr"><div class="hdr-title"><h1 id="errori-title">Errori</h1><p class="hdr-sub">I più recenti prima, verificati ogni 2 ore.</p></div></header>
+    <header class="hdr"><div class="hdr-title"><h1 id="errori-title">Probabili errori</h1><p class="hdr-sub">I più recenti prima, verificati ogni 2 ore.</p></div></header>
     <section class="section" id="errori-section" aria-labelledby="errori-title">
     <div class="errori-box errori-box-oggi">
       <details class="alert-details">
-        <summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg><span>Come funzionano gli errori di prezzo</span><span class="chev" aria-hidden="true">▾</span></summary>
+        <summary><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg><span>Come funzionano i probabili errori di prezzo</span><span class="chev" aria-hidden="true">▾</span></summary>
         <p>Durano poco — spesso minuti o poche ore — e Amazon può correggere il prezzo o annullare l'ordine. Verifica sempre il prezzo effettivo sulla pagina Amazon prima di comprare e non dare per scontato che l'ordine venga confermato.</p>
       </details>
       <div class="grid" id="grid-errori-oggi">
 <article class="card" data-cats="errori casa-cucina" data-name="fairy platinum plus pastiglie lavastoviglie 150 caps limone">
           <div class="card-media media-error"><img src="https://m.media-amazon.com/images/I/813QJuY3vZL._AC_SL500_.jpg" alt="Foto delle pastiglie lavastoviglie Fairy Platinum Plus 150 caps al limone" loading="lazy"/><span class="discount-bubble">−64%</span></div>
           <div class="card-body">
-            <div class="badges"><span class="badge badge-errore">Errore di prezzo</span><span class="badge badge-cat">Segnalato 10 dic 2026 · OfferteVere</span></div>
+            <div class="badges"><span class="badge badge-errore">Probabile errore</span><span class="badge badge-cat">Segnalato 10 dic 2026 · OfferteVere</span></div>
             <h3>Fairy Platinum Plus Pastiglie Lavastoviglie Tutto in Uno — 150 Caps, Limone</h3>
             <div class="price-row"><span class="price-new">26,99&nbsp;€</span><span class="price-old">75,99&nbsp;€</span></div>
             <span class="save">Risparmi 49,00&nbsp;€ · −64%</span>
             <a class="btn-amazon" href="https://www.amazon.it/dp/B0D8WD78ND" target="_blank" rel="noopener">Vedi su Amazon →</a>
-            <p class="verified">Segnalato il 10 dicembre 2026 da OfferteVere come errore di prezzo, verifica su Amazon prima di acquistare, può cambiare.</p>
+            <p class="verified">Segnalato il 10 dicembre 2026 da OfferteVere come probabile errore di prezzo, verifica su Amazon prima di acquistare, può cambiare.</p>
           </div>
         </article>
       </div>
-      <div class="empty" id="empty-errori-oggi"><strong>Nessun errore di prezzo al momento</strong>Controlla di nuovo più tardi: gli errori durano poco.</div>
+      <div class="empty" id="empty-errori-oggi"><strong>Nessun probabile errore al momento</strong>Controlla di nuovo più tardi: gli errori durano poco.</div>
     </div>
   </section>
   <footer class="legal"><p class="legal-aff" hidden>In qualità di Affiliato Amazon io ricevo un guadagno dagli acquisti idonei.</p><p>I prezzi e la disponibilità possono cambiare: fa fede solo il prezzo su Amazon.it al momento dell'acquisto. <a href="privacy.html">Privacy e note legali</a> · <a href="https://t.me/offertespaziali_it_chat" target="_blank" rel="noopener">Contatti</a></p></footer>
@@ -865,7 +865,7 @@ html.glass-anim .wall-anim{background:var(--wall-solid)}
   var grid=$('grid-main'),empty=$('empty-main'),more=$('more-main'),sortSel=$('sort'),mins=$('mins');
   var cards=grid?Array.prototype.slice.call(grid.querySelectorAll('.card')):[];
   var current='tutte',minPct=0,PAGE=24,shown=PAGE;
-  var LABELS={'casa-smart':'Casa smart','audio':'Audio','gaming':'Gaming','apple':'Apple','casa-cucina':'Casa e cucina','tech':'Tech','informatica':'Informatica','smartphone':'Smartphone','tv':'TV e video','foto':'Foto e video','elettrodomestici':'Elettrodomestici','bellezza':'Bellezza','salute':'Salute e cura','sport':'Sport','giocattoli':'Giocattoli','moda':'Moda','scarpe':'Scarpe','animali':'Animali','alimentari':'Alimentari','fai-da-te':'Fai da te','giardino':'Giardino','auto':'Auto e moto','libri':'Libri','ufficio':'Ufficio','bambini':'Prima infanzia','viaggio':'Valigie e viaggio','musica':'Musica','film':'Film e serie','errori':'Errori di prezzo'};
+  var LABELS={'casa-smart':'Casa smart','audio':'Audio','gaming':'Gaming','apple':'Apple','casa-cucina':'Casa e cucina','tech':'Tech','informatica':'Informatica','smartphone':'Smartphone','tv':'TV e video','foto':'Foto e video','elettrodomestici':'Elettrodomestici','bellezza':'Bellezza','salute':'Salute e cura','sport':'Sport','giocattoli':'Giocattoli','moda':'Moda','scarpe':'Scarpe','animali':'Animali','alimentari':'Alimentari','fai-da-te':'Fai da te','giardino':'Giardino','auto':'Auto e moto','libri':'Libri','ufficio':'Ufficio','bambini':'Prima infanzia','viaggio':'Valigie e viaggio','musica':'Musica','film':'Film e serie','errori':'Probabili errori'};
   function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');}
   function num(s){var m=String(s||'').replace(/\./g,'').match(/(\d+(?:,\d+)?)/);return m?parseFloat(m[1].replace(',','.')):0;}
   var MESI={gennaio:0,febbraio:1,marzo:2,aprile:3,maggio:4,giugno:5,luglio:6,agosto:7,settembre:8,ottobre:9,novembre:10,dicembre:11};

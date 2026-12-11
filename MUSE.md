@@ -68,7 +68,7 @@ Nel catalogo (`grid-main`) puoi mettere quante offerte vuoi, anche 100-300: offe
 ```
 
 - **Prezzi** sempre nel formato `12,34&nbsp;€`. Sconto e risparmio devono corrispondere ai due prezzi.
-- **Badge**: `badge-errore` (Errore di prezzo), `badge-minimo` (Minimo storico), `badge-offerta` (Offerta, Offerta lampo, Coupon…), `badge-cat` per la categoria o la fonte.
+- **Badge**: `badge-errore` (Probabile errore), `badge-minimo` (Minimo storico), `badge-offerta` (Offerta, Offerta lampo, Coupon…), `badge-cat` per la categoria o la fonte.
 - **Immagini**: usa l'URL dell'immagine Amazon (`m.media-amazon.com/...`) oppure salva il file in `img/` e scrivi `src="img/nome.jpg"`. **Mai immagini incorporate in base64**: appesantiscono la pagina (con 23 schede era arrivata a 3 MB).
 - **Link**: preferisci il link diretto al prodotto (`amazon.it/dp/ASIN`). Quando il tag affiliato sarà attivo, aggiungi `?tag=...` a tutti i link.
 
