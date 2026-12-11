@@ -49,7 +49,7 @@ Tutto il resto del file (stile, script, dock, opzioni) **non va toccato**. Aggio
 
 ## Alieno in cima
 
-- L'alieno a testa in giù (`#aliena-cima`, immagine `logo-96.png` ruotata di 180°) appare in alto a destra quando si scorre la pagina e al tocco torna in cima. Non toccarlo: è un elemento fisso del sito, fuori dalle griglie.
+- L'alieno a testa in giù (`#aliena-cima`, immagine `img/alieno-cima.webp` con sfondo trasparente, già a testa in giù e fatta apposta) appare in alto a destra quando si scorre la pagina e al tocco torna in cima. Non toccarlo: è un elemento fisso del sito, fuori dalle griglie. Non ruotare l'immagine e non sostituirla con il logo.
 
 ## Catalogo ampio
 
