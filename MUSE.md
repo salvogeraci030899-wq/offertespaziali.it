@@ -4,18 +4,21 @@ Il sito è un solo file, `index.html`. Ogni giorno si aggiornano **solo** le sch
 
 | Griglia | Dove si vede | Cosa contiene |
 |---|---|---|
-| `<div class="grid" id="grid-errori-oggi">` | pagina Oggi | errori di prezzo segnalati oggi |
-| `<div class="grid" id="grid-main">` | pagina Offerte (e le 4 più scontate in Oggi) | **catalogo**: tutte le offerte valide, senza limite di numero |
-| `<div class="grid" id="grid-errori-ieri">` | pagina Ieri | errori di prezzo di ieri |
+| `<div class="grid" id="grid-errori-oggi">` | pagina Errori | **tutti** gli errori di prezzo verificati, i più recenti prima (archivio multi-giorno) |
+| `<div class="grid" id="grid-main">` | pagina Offerte (e le 4 più scontate in Home) | **catalogo**: tutte le offerte verificate, i più recenti prima, senza limite di numero |
 | `<div class="grid" id="grid-coupon">` | pagina Coupon | **copia** delle schede di `grid-main` con badge `Coupon`: solo prodotti con coupon Amazon attivo e verificato |
+
+Pagine: Home, Offerte, Errori, Coupon, Opzioni (dock: Home, Offerte, Errori, Coupon; Opzioni fuori dalla dock). La pagina Home non ha griglie proprie: KPI, evidenza (le 4 offerte più scontate, copiate da `grid-main` via JS), link-card e guide.
 
 Tutto il resto del file (stile, script, dock, opzioni, intestazioni) **non va toccato**. Aggiorna anche le date nei titoli delle sezioni e i numeri del riepilogo (offerte del giorno, errori, sconto massimo).
 
 ## Scadenza delle schede (controllo ogni 2 ore)
 
-- In `grid-main` e `grid-errori-oggi` resta solo una scheda la cui data di verifica è **oggi**, oppure il cui prezzo/sconto è confermato da una fonte datata oggi. **Una scheda non confermata oggi è da considerarsi scaduta e va rimossa**: il controllo delle scadute è obbligatorio a ogni aggiornamento, come l'aggiunta delle nuove. Le pagine Amazon dirette danno 403: verifica da fonti secondarie italiane datate oggi.
-- `grid-errori-ieri` contiene solo gli errori di ieri (mai più vecchi): ogni giorno gli errori di oggi passano in `grid-errori-ieri` e quelli di ieri escono.
+- **Una scheda NON scade più perché non è di oggi.** Le schede si accumulano giorno dopo giorno (archivio multi-giorno): in `grid-main` e `grid-errori-oggi` resta una scheda solo se a un giro di verifica (ogni 2 ore) è **confermata da una fonte fresca**: il prezzo/sconto deve risultare ancora valido in una fonte italiana datata oggi (articolo di offerte di oggi che la include, o la pagina della fonte che la mostra ancora a quel prezzo). **Una scheda non confermata da nessuna fonte fresca è da considerarsi scaduta e va rimossa.** Il controllo delle scadute è obbligatorio a ogni aggiornamento, come l'aggiunta delle nuove. Le pagine Amazon dirette danno 403: verifica da fonti secondarie italiane datate oggi.
+- Le schede nuove vanno inserite **in cima** alla griglia (le più recenti prima): il sito ordina comunque per data di verifica decrescente, ma l'ordine nel file deve restare quello.
+- Non esiste più una griglia "ieri": tutti gli errori restano nell'unica griglia `grid-errori-oggi` finché confermati; quando un errore non è più confermato, rimuovilo (non spostarlo altrove).
 - Quando una scheda esce da `grid-main`, toglila anche da `grid-coupon` (vedi sotto).
+- Aggiorna date e riepilogo a ogni giro: il titolo «Offerte del …» e la data «Verificate il …» con la **data di verifica più recente presente** in `grid-main`; il riepilogo col **totale** schede verificate (non "per oggi"); KPI con totali (offerte verificate, errori, sconto massimo).
 
 ## Immagine della scheda (controllo obbligatorio)
 
@@ -46,7 +49,7 @@ Tutto il resto del file (stile, script, dock, opzioni, intestazioni) **non va to
 
 ## Catalogo ampio
 
-Nel catalogo (`grid-main`) puoi mettere quante offerte vuoi, anche 100-300: offerte del giorno, prezzi scontati, minimi storici, coupon, offerte lampo. Il sito le ordina per sconto, mostra 24 schede alla volta con «Mostra altre», e crea da solo i filtri per categoria in base alle schede presenti.
+Nel catalogo (`grid-main`) puoi mettere quante offerte vuoi, anche 100-300: offerte del giorno, prezzi scontati, minimi storici, coupon, offerte lampo. Il sito le ordina per data di verifica decrescente (le più recenti prima; si può cambiare in sconto, prezzo, risparmio o nome), mostra 24 schede alla volta con «Mostra altre», e crea da solo i filtri per categoria in base alle schede presenti. La data si legge dalla nota «Prezzo verificato il …» di ogni scheda: compilala sempre con giorno e ora.
 
 ## Modello di scheda
 
@@ -93,7 +96,7 @@ Quando `index.html` cambia, l'azione «Pubblica su Telegram» pubblica sul canal
 
 Ogni giorno alle 09:00 il workflow «Pubblica sui social» (`.github/workflows/social.yml`)
 pubblica su Instagram e Threads offertespaziali.it le schede nuove di `index.html`
-(errori di prezzo di oggi + offerte più scontate, max 6 foto in carosello).
+(errori di prezzo nuovi + offerte più scontate, max 6 foto in carosello).
 Lo stato sta in `tools/social_state.json` (separato per social, come
 `tools/telegram_state.json` per Telegram). I token sono solo Secret del repo
 e si rinnovano da soli ogni domenica con «Rinnova i token social»
