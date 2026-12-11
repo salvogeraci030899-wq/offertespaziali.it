@@ -8,7 +8,7 @@ Il sito è un solo file, `index.html`. Ogni giorno si aggiornano **solo** le sch
 | `<div class="grid" id="grid-main">` | pagina Offerte (e le 4 più scontate in Home) | **catalogo**: tutte le offerte verificate, i più recenti prima, senza limite di numero |
 | `<div class="grid" id="grid-coupon">` | pagina Coupon | **copia** delle schede di `grid-main` con badge `Coupon`: solo prodotti con coupon Amazon attivo e verificato |
 
-Pagine: Home, Offerte, Errori, Coupon, Opzioni (dock: Home, Offerte, Errori, Coupon; Opzioni fuori dalla dock). La pagina Home non ha griglie proprie: KPI, evidenza (le 4 offerte più scontate, copiate da `grid-main` via JS), link-card e guide.
+Pagine: Home, Offerte, Errori, Coupon, Opzioni (dock: Home, Offerte, Errori, Coupon; Opzioni fuori dalla dock). La pagina Home non ha griglie proprie: KPI, evidenza offerte (le 4 più scontate, copiate da `grid-main` via JS) ed evidenza errori (i 4 più recenti, copiati da `grid-errori-oggi` via JS), link-card e guide.
 
 Tutto il resto del file (stile, script, dock, opzioni) **non va toccato**. Aggiorna anche le date nei sottotitoli delle pagine e i numeri del riepilogo (offerte verificate, errori, sconto massimo). Ogni pagina ha **un solo titolo** (h1) col suo sottotitolo: non aggiungere secondi titoli di sezione.
 

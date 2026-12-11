@@ -409,6 +409,10 @@ html.glass-anim .wall-anim{background:var(--wall-solid)}
       <div class="section-head"><div><h2 id="evidenza-title">In evidenza oggi</h2><p>Gli sconti più alti tra le offerte del giorno.</p></div><button class="see-all" type="button" data-go="offerte">Vedi tutte</button></div>
       <div class="grid" id="grid-evidenza"></div>
     </section>
+    <section class="section" id="errori-evidenza-section" aria-labelledby="errori-evidenza-title">
+      <div class="section-head"><div><h2 id="errori-evidenza-title">Errori di prezzo in evidenza</h2><p>Gli errori più recenti, verificati ogni 2 ore.</p></div><button class="see-all" type="button" data-go="errori">Vedi tutti</button></div>
+      <div class="grid" id="grid-errori-evidenza"></div>
+    </section>
     <button class="link-card" type="button" data-go="offerte"><span class="lc-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><span><b>Tutte le offerte del giorno</b><small>25 schede verificate, con filtri e ricerca</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
     <button class="link-card" type="button" data-go="errori"><span class="lc-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg></span><span><b>Errori di prezzo</b><small>1 segnalazione</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
     <button class="link-card" type="button" data-go="coupon"><span class="lc-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><span><b>Coupon Amazon</b><small>0 schede con coupon attivo da ritagliare</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -941,6 +945,14 @@ html.glass-anim .wall-anim{background:var(--wall-solid)}
     ec.forEach(function(c,i){var v=c.querySelector('.verified');c._date=parseVerDate(v?v.textContent:'');c._i=i;});
     ec.sort(function(a,b){return b._date-a._date||a._i-b._i;});
     ec.forEach(function(c){eg.appendChild(c);});
+  })();
+
+  /* ---------- errori in evidenza in home: i 4 più recenti, copiati dalla pagina Errori ---------- */
+  (function(){
+    var box=$('grid-errori-evidenza');var eg=$('grid-errori-oggi');if(!box||!eg)return;
+    var top=Array.prototype.slice.call(eg.querySelectorAll('.card')).slice(0,4);
+    if(!top.length){var sec=$('errori-evidenza-section');if(sec)sec.style.display='none';return;}
+    top.forEach(function(c){var k=c.cloneNode(true);k.hidden=false;k.removeAttribute('id');box.appendChild(k);});
   })();
 
   /* ---------- niente zoom indesiderato (pizzico, doppio tocco, Ctrl+rotella, Ctrl +/-) ---------- */
