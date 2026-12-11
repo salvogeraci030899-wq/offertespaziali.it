@@ -49,7 +49,7 @@ Tutto il resto del file (stile, script, dock, opzioni) **non va toccato**. Aggio
 
 ## Alieno in cima
 
-- La testa dell'alieno (`#aliena-cima`, immagine `img/alieno-testa.webp` con sfondo trasparente, solo la testa a testa in giù, bocca sopra gli occhi) sbuca da destra in alto quando si scorre la pagina e al tocco torna in cima. Sta sotto la barra di stato (`top: safe-area-inset-top + 10px`), identica su Safari e in PWA, e non tocca mai la parte sfocata in alto. Non toccarla: è un elemento fisso del sito, fuori dalle griglie.
+- L'alieno in alto (pulsante Torna in cima) è stato RIMOSSO il 2026-12-12 su richiesta di Salvatore: non rimetterlo senza che lui lo chieda esplicitamente.
 
 ## Catalogo ampio
 
