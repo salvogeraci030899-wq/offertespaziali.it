@@ -10,7 +10,7 @@ Il sito è un solo file, `index.html`. Ogni giorno si aggiornano **solo** le sch
 
 Pagine: Home, Offerte, Errori, Coupon, Opzioni (dock: Home, Offerte, Errori, Coupon; Opzioni fuori dalla dock). La pagina Home non ha griglie proprie: KPI, evidenza (le 4 offerte più scontate, copiate da `grid-main` via JS), link-card e guide.
 
-Tutto il resto del file (stile, script, dock, opzioni, intestazioni) **non va toccato**. Aggiorna anche le date nei titoli delle sezioni e i numeri del riepilogo (offerte del giorno, errori, sconto massimo).
+Tutto il resto del file (stile, script, dock, opzioni) **non va toccato**. Aggiorna anche le date nei sottotitoli delle pagine e i numeri del riepilogo (offerte verificate, errori, sconto massimo). Ogni pagina ha **un solo titolo** (h1) col suo sottotitolo: non aggiungere secondi titoli di sezione.
 
 ## Scadenza delle schede (controllo ogni 2 ore)
 
@@ -18,7 +18,7 @@ Tutto il resto del file (stile, script, dock, opzioni, intestazioni) **non va to
 - Le schede nuove vanno inserite **in cima** alla griglia (le più recenti prima): il sito ordina comunque per data di verifica decrescente, ma l'ordine nel file deve restare quello.
 - Non esiste più una griglia "ieri": tutti gli errori restano nell'unica griglia `grid-errori-oggi` finché confermati; quando un errore non è più confermato, rimuovilo (non spostarlo altrove).
 - Quando una scheda esce da `grid-main`, toglila anche da `grid-coupon` (vedi sotto).
-- Aggiorna date e riepilogo a ogni giro: il titolo «Offerte del …» e la data «Verificate il …» con la **data di verifica più recente presente** in `grid-main`; il riepilogo col **totale** schede verificate (non "per oggi"); KPI con totali (offerte verificate, errori, sconto massimo).
+- Aggiorna date e riepilogo a ogni giro: il sottotitolo della pagina Offerte «N schede · verificate il …» e quello della pagina Coupon «Coupon Amazon attivi, verificati il …» con la **data di verifica più recente presente** in `grid-main`; il riepilogo col **totale** schede verificate (non "per oggi"); KPI con totali (offerte verificate, errori, sconto massimo). Ogni pagina ha **un solo titolo** (h1) col suo sottotitolo: non aggiungere secondi titoli di sezione.
 
 ## Immagine della scheda (controllo obbligatorio)
 
@@ -45,7 +45,7 @@ Tutto il resto del file (stile, script, dock, opzioni, intestazioni) **non va to
 - Telegram e Opzioni stanno in alto a destra in **ogni** pagina (home: nell'header; altre pagine: nella riga `.topbar` col `brand-mini`), e **scorrono via con la pagina: NON fissi** (niente `position:fixed`, niente barra slim). Non rimettere Opzioni nel dock.
 - Il cambio tema rapido in home (`#quick-theme`) è stato **rimosso** su richiesta di Salvatore: il tema si cambia solo dalla pagina Opzioni (segmento Tema: Auto/Chiaro/Scuro). Non rimettere il tasto luna/sole in home. Il JS fa già `if(qt)` quindi non si rompe; la regola CSS `#quick-theme` rimasta è inutilizzata.
 - Coupon: solo prodotti con coupon Amazon attivo e verificato dalla fonte. **Mai codici sconto inventati**: su Amazon non esistono codici da inserire al checkout, solo coupon da ritagliare sulla pagina del prodotto.
-- Quando una scheda con badge `Coupon` entra in `grid-main`, copiala identica anche in `grid-coupon`; quando esce da `grid-main` (scaduta o prezzo tornato normale), toglila anche da `grid-coupon`. Aggiorna la data nel titolo «Coupon attivi - …» e il conteggio nella link-card «Coupon Amazon» in home.
+- Quando una scheda con badge `Coupon` entra in `grid-main`, copiala identica anche in `grid-coupon`; quando esce da `grid-main` (scaduta o prezzo tornato normale), toglila anche da `grid-coupon`. Aggiorna la data nel sottotitolo della pagina Coupon («Coupon Amazon attivi, verificati il …») e il conteggio nella link-card «Coupon Amazon» in home.
 
 ## Catalogo ampio
 
