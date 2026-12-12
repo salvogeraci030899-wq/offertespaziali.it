@@ -122,6 +122,24 @@ ERRORS_ONLY = os.environ.get('ERRORS_ONLY') == '1' or '--errors-only' in sys.arg
 DRY = os.environ.get('DRY_RUN') == '1'
 
 
+def _now_rome():
+    if ZoneInfo is not None:
+        return datetime.now(ZoneInfo('Europe/Rome'))
+    return datetime.now()
+
+
+def full_publish_due(state):
+    """True se il carosello completo di oggi non e' ancora uscito dopo le
+    09:00 (Europe/Rome). L'avvio programmato di GitHub a volte salta: cosi'
+    la prima pubblicazione del sito dopo le 09:00 fa uscire anche il
+    carosello social completo, senza dipendere dall'orario programmato."""
+    now = _now_rome()
+    if now.hour < 9:
+        return False
+    last = state.get('last_full_publish') or ''
+    return last[:10] != now.date().isoformat() or last[11:16] < '09:00'
+
+
 class ApiError(Exception):
     pass
 
@@ -761,11 +779,20 @@ def main():
     done_th = set(state.get('threads', []))
     done_fb = set(state.get('facebook', []))
     errori = [c for c in cards['errori_oggi']]
-    # Modalita' solo-errori (corsa su push di index.html): solo gli errori
-    # di prezzo di oggi, niente offerte normali. La corsa delle 09:00
-    # resta completa (errori + offerte piu' scontate).
-    offerte = [] if ERRORS_ONLY else sorted(cards['offerte'], key=lambda c: -c['pct'])
-    if ERRORS_ONLY:
+    # Modalita' solo-errori: forzata da ERRORS_ONLY/--errors-only fuori
+    # dalle corse su push. Su push di index.html decide full_publish_due:
+    # se il carosello completo di oggi e' gia' uscito (o non sono ancora
+    # le 09:00) pubblica solo i nuovi errori; se l'avvio programmato
+    # delle 09:00 e' saltato, la prima corsa su push dopo le 09:00
+    # pubblica il carosello completo (errori + offerte piu' scontate).
+    # (Il workflow imposta ERRORS_ONLY=1 su ogni push: qui viene ignorato
+    # perche' la decisione spetta a full_publish_due.)
+    if os.environ.get('GITHUB_EVENT_NAME') == 'push':
+        errors_only = not full_publish_due(state)
+    else:
+        errors_only = ERRORS_ONLY
+    offerte = [] if errors_only else sorted(cards['offerte'], key=lambda c: -c['pct'])
+    if errors_only:
         print('Modalita\' solo-errori: pubblico solo gli errori di prezzo '
               'di oggi (%d in griglia).' % len(errori))
     slides_ig = pick_slides(errori, offerte, done_ig, MAX_SLIDES)
@@ -773,6 +800,9 @@ def main():
     slides_fb = pick_slides(errori, offerte, done_fb, MAX_SLIDES)
     if not slides_ig and not slides_th and not slides_fb:
         print('Nessuna scheda nuova per i social.')
+        if not errors_only and '--prepare-only' not in sys.argv and not DRY:
+            state['last_full_publish'] = _now_rome().isoformat(timespec='seconds')
+            json.dump(state, open(STATE, 'w'), indent=1)
         return 0
     if '--prepare-only' in sys.argv:
         # Solo generazione immagini con prezzo (step del workflow prima
@@ -856,6 +886,8 @@ def main():
     else:
         risultati['facebook'] = ('saltato (FB_PAGE_TOKEN non configurato: '
                                  'vedi tools/SOCIAL_SETUP.md passo 6)')
+    if not errors_only and not falliti:
+        state['last_full_publish'] = _now_rome().isoformat(timespec='seconds')
     json.dump(state, open(STATE, 'w'), indent=1)
     for k, v in risultati.items():
         print('%s: %s' % (k.capitalize(), v))
