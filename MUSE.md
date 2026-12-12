@@ -50,6 +50,7 @@ Tutto il resto del file (stile, script, dock, opzioni) **non va toccato**. Aggio
 ## Alieno in cima
 
 - L'alieno in alto (pulsante Torna in cima) è stato RIMOSSO il 2026-12-12 su richiesta di Salvatore: non rimetterlo senza che lui lo chieda esplicitamente.
+- Safe-area: il layout usa `env(safe-area-inset-*)` su tutti e quattro i lati (`--safe-t/b/l/r` in `.app`, `.dock`, `.inst`), così notch e Dynamic Island sono rispettati anche col telefono in orizzontale. Non rimuoverli.
 
 ## Catalogo ampio
 

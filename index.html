@@ -55,7 +55,7 @@ var dark=t==='dark'||(t==='auto'&&!(window.matchMedia&&matchMedia('(prefers-colo
   --sp-1:2px;--sp-2:4px;--sp-3:8px;--sp-4:12px;--sp-5:16px;--sp-6:24px;--sp-7:32px;
   --r-xs:4px;--r-sm:8px;--r-md:12px;--r-lg:16px;--r-xl:20px;--r-pill:999px;
   --dur:.2s;--ease:ease-out;--touch-min:44px;--gutter:16px;
-  --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
   --dock-h:62px;
   --accent-soft:color-mix(in srgb,var(--accent) 15%,transparent);
   --danger-soft:color-mix(in srgb,var(--danger) 15%,transparent);
@@ -93,8 +93,8 @@ button{font-family:inherit}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* ---------- pagine ---------- */
-.app{max-width:1180px;margin:0 auto;padding:calc(var(--safe-t) + var(--sp-4)) var(--gutter) calc(var(--dock-h) + var(--safe-b) + 32px)}
-@media(min-width:720px){.app{padding-left:24px;padding-right:24px}}
+.app{max-width:1180px;margin:0 auto;padding:calc(var(--safe-t) + var(--sp-4)) calc(var(--gutter) + var(--safe-r)) calc(var(--dock-h) + var(--safe-b) + 32px) calc(var(--gutter) + var(--safe-l))}
+@media(min-width:720px){.app{padding-left:calc(24px + var(--safe-l));padding-right:calc(24px + var(--safe-r))}}
 .page{display:none}
 .page.active{display:block;animation:pg-in .22s var(--ease)}
 @keyframes pg-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -247,7 +247,7 @@ html.no-prices .price-row,html.no-prices .save,html.no-prices .discount-bubble,h
 html.no-prices .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 .save{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 /* ---------- dock ---------- */
-.dock{position:fixed;left:var(--gutter);right:var(--gutter);bottom:calc(var(--safe-b) + 8px);z-index:60;max-width:460px;margin:0 auto;display:flex;gap:var(--sp-1);padding:6px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--border);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.dock{position:fixed;left:calc(var(--gutter) + var(--safe-l));right:calc(var(--gutter) + var(--safe-r));bottom:calc(var(--safe-b) + 8px);z-index:60;max-width:460px;margin:0 auto;display:flex;gap:var(--sp-1);padding:6px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--border);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 html[data-theme="light"] .dock{box-shadow:0 8px 24px rgba(30,40,80,.14)}
 .dock-item{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;border:0;background:none;border-radius:var(--r-pill);color:var(--text-muted);font-size:var(--fs-xs);font-weight:600;cursor:pointer;padding:4px 2px;transition:background var(--dur),color var(--dur)}
 .dock-item svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -299,7 +299,7 @@ html.standalone .app{padding-top:calc(var(--safe-t) + 26px)}
 /* ---------- invito a installare l'app ---------- */
 .inst-back{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .25s var(--ease)}
 .inst-back.show{opacity:1}
-.inst{position:fixed;left:var(--gutter);right:var(--gutter);bottom:calc(var(--safe-b) + 12px);z-index:96;max-width:460px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:var(--sp-5);box-shadow:0 20px 50px rgba(0,0,0,.45);transform:translateY(24px);opacity:0;transition:transform .3s var(--ease),opacity .25s var(--ease)}
+.inst{position:fixed;left:calc(var(--gutter) + var(--safe-l));right:calc(var(--gutter) + var(--safe-r));bottom:calc(var(--safe-b) + 12px);z-index:96;max-width:460px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:var(--sp-5);box-shadow:0 20px 50px rgba(0,0,0,.45);transform:translateY(24px);opacity:0;transition:transform .3s var(--ease),opacity .25s var(--ease)}
 html.glass .inst{background:color-mix(in srgb,var(--wall-solid) 82%,transparent);-webkit-backdrop-filter:blur(26px) saturate(120%);backdrop-filter:blur(26px) saturate(120%);border-color:var(--glass-border);box-shadow:var(--glass-light),0 20px 50px rgba(0,0,0,.45)}
 .inst.show{transform:none;opacity:1}
 .inst[hidden],.inst-back[hidden]{display:none}
