@@ -795,9 +795,19 @@ def main():
     if errors_only:
         print('Modalita\' solo-errori: pubblico solo gli errori di prezzo '
               'di oggi (%d in griglia).' % len(errori))
-    slides_ig = pick_slides(errori, offerte, done_ig, MAX_SLIDES)
-    slides_th = pick_slides(errori, offerte, done_th, MAX_SLIDES)
-    slides_fb = pick_slides(errori, offerte, done_fb, MAX_SLIDES)
+    # Carosello completo una volta al giorno PER PIATTAFORMA: se Instagram
+    # fallisce (es. limite richieste) ma Threads/Facebook sono usciti, la
+    # corsa successiva riprova solo Instagram e non ripubblica sugli altri
+    # social le schede successive in classifica.
+    oggi = _now_rome().date().isoformat()
+    per_piattaforma = state.get('last_full_publish_by_platform') or {}
+    def offerte_per(nome):
+        if errors_only or per_piattaforma.get(nome) == oggi:
+            return []
+        return offerte
+    slides_ig = pick_slides(errori, offerte_per('instagram'), done_ig, MAX_SLIDES)
+    slides_th = pick_slides(errori, offerte_per('threads'), done_th, MAX_SLIDES)
+    slides_fb = pick_slides(errori, offerte_per('facebook'), done_fb, MAX_SLIDES)
     if not slides_ig and not slides_th and not slides_fb:
         print('Nessuna scheda nuova per i social.')
         if not errors_only and '--prepare-only' not in sys.argv and not DRY:
@@ -886,8 +896,17 @@ def main():
     else:
         risultati['facebook'] = ('saltato (FB_PAGE_TOKEN non configurato: '
                                  'vedi tools/SOCIAL_SETUP.md passo 6)')
-    if not errors_only and not falliti:
-        state['last_full_publish'] = _now_rome().isoformat(timespec='seconds')
+    if not errors_only:
+        # Registra le piattaforme il cui carosello di oggi e' uscito (o non
+        # aveva niente di nuovo), anche se un'altra e' fallita: cosi' la
+        # riprova riguarda solo la piattaforma mancante.
+        for nome, slides in (('instagram', slides_ig), ('threads', slides_th),
+                             ('facebook', slides_fb)):
+            if not slides or risultati.get(nome, '').startswith('pubblicato'):
+                per_piattaforma[nome] = oggi
+        state['last_full_publish_by_platform'] = per_piattaforma
+        if not falliti:
+            state['last_full_publish'] = _now_rome().isoformat(timespec='seconds')
     json.dump(state, open(STATE, 'w'), indent=1)
     for k, v in risultati.items():
         print('%s: %s' % (k.capitalize(), v))
