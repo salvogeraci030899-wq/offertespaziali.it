@@ -81,7 +81,7 @@ Lo stato delle schede gia' pubblicate sta in tools/social_state.json
 l'altro riprova il giorno dopo; una scheda gia' pubblicata su un
 social non viene mai ripubblicata su quello).
 """
-import glob, io, json, os, re, struct, sys, time, urllib.error, urllib.parse, urllib.request
+import glob, io, json, os, re, struct, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime
 
 try:
@@ -908,9 +908,41 @@ def main():
         if not falliti:
             state['last_full_publish'] = _now_rome().isoformat(timespec='seconds')
     json.dump(state, open(STATE, 'w'), indent=1)
+    salva_stato_su_github()
     for k, v in risultati.items():
         print('%s: %s' % (k.capitalize(), v))
     return 1 if falliti else 0
+
+
+def salva_stato_su_github():
+    """Committa tools/social_state.json da dentro lo script (solo in
+    GitHub Actions, con le credenziali persistite da actions/checkout).
+    Serve perche' se una piattaforma fallisce lo script esce con errore
+    e lo step di salvataggio del workflow viene saltato: senza questo,
+    le uscite gia' avvenute non vengono registrate e la corsa
+    successiva le ripubblica (duplicati Instagram/Threads 2026-12-16).
+    Lo step del workflow resta come rete di sicurezza (no-op se lo
+    stato e' gia' committato)."""
+    if os.environ.get('GITHUB_ACTIONS') != 'true':
+        return
+    def git(*args):
+        return subprocess.run(['git'] + list(args), cwd=ROOT,
+                              capture_output=True, text=True)
+    if not git('status', '--porcelain', 'tools/social_state.json').stdout.strip():
+        return
+    git('config', 'user.name', 'offertespaziali-bot')
+    git('config', 'user.email', 'actions@users.noreply.github.com')
+    git('add', 'tools/social_state.json')
+    if git('commit', '-m', 'Social: schede pubblicate').returncode != 0:
+        print('ATTENZIONE: commit dello stato social fallito')
+        return
+    for _ in range(3):
+        if git('push', 'origin', 'HEAD:main').returncode == 0:
+            print('Stato social salvato su GitHub.')
+            return
+        git('pull', '--rebase', '--autostash', 'origin', 'main')
+        time.sleep(5)
+    print('ATTENZIONE: push dello stato social fallito dopo 3 tentativi')
 
 
 if __name__ == '__main__':
