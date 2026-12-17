@@ -529,7 +529,7 @@ def wait_for_url(url, tries=18, delay=10):
     return False
 
 
-def prepare_images(slides, wait_live=False):
+def prepare_images(slides, wait_live=False, limit=None):
     """Valida le slide e genera le immagini con prezzo.
 
     Ritorna (slide_valide, urls_pubblici) allineati. Le slide con
@@ -543,6 +543,9 @@ def prepare_images(slides, wait_live=False):
     day = today_str()
     prune_social_images(day)
     slides = filter_slides(slides)
+    if limit is None:
+        limit = MAX_SLIDES
+    slides = slides[:limit]
     ok_slides, urls = [], []
     for c in slides:
         try:
@@ -805,9 +808,14 @@ def main():
         if errors_only or per_piattaforma.get(nome) == oggi:
             return []
         return offerte
-    slides_ig = pick_slides(errori, offerte_per('instagram'), done_ig, MAX_SLIDES)
-    slides_th = pick_slides(errori, offerte_per('threads'), done_th, MAX_SLIDES)
-    slides_fb = pick_slides(errori, offerte_per('facebook'), done_fb, MAX_SLIDES)
+    # Pool largo: il filtro immagini puo' scartare molte slide (dimensioni/
+    # ratio fuori dai limiti Instagram); prepare_images tiene le prime
+    # MAX_SLIDES valide. Con pool = MAX_SLIDES, il 17/12/2026 restava una
+    # sola slide valida e Threads/Facebook fallivano a vuoto.
+    pool = MAX_SLIDES * 3
+    slides_ig = pick_slides(errori, offerte_per('instagram'), done_ig, pool)
+    slides_th = pick_slides(errori, offerte_per('threads'), done_th, pool)
+    slides_fb = pick_slides(errori, offerte_per('facebook'), done_fb, pool)
     if not slides_ig and not slides_th and not slides_fb:
         print('Nessuna scheda nuova per i social.')
         if not errors_only and '--prepare-only' not in sys.argv and not DRY:
@@ -818,7 +826,7 @@ def main():
         # Solo generazione immagini con prezzo (step del workflow prima
         # del commit+push di img/social/): niente Meta, niente stato.
         tutte = {c['id']: c for c in slides_ig + slides_th + slides_fb}
-        prep, urls = prepare_images(list(tutte.values()))
+        prep, urls = prepare_images(list(tutte.values()), limit=MAX_SLIDES * 3)
         print('Immagini con prezzo pronte: %d' % len(prep))
         for c, u in zip(prep, urls):
             print('- %s | %s' % (short(c['titolo'], 45), u))
@@ -864,6 +872,7 @@ def main():
             state['instagram'] = sorted(done_ig | {c['id'] for c in slides_ig_ok})
         except ApiError as e:
             risultati['instagram'] = 'ERRORE: %s' % e
+            print('::error::Instagram: %s' % e)
             falliti = True
     elif not slides_ig:
         risultati['instagram'] = 'niente di nuovo'
@@ -877,6 +886,7 @@ def main():
             state['threads'] = sorted(done_th | {c['id'] for c in slides_th_ok})
         except ApiError as e:
             risultati['threads'] = 'ERRORE: %s' % e
+            print('::error::Threads: %s' % e)
             falliti = True
     elif not slides_th:
         risultati['threads'] = 'niente di nuovo'
@@ -890,6 +900,7 @@ def main():
             state['facebook'] = sorted(done_fb | {c['id'] for c in slides_fb_ok})
         except ApiError as e:
             risultati['facebook'] = 'ERRORE: %s' % e
+            print('::error::Facebook: %s' % e)
             falliti = True
     elif not slides_fb:
         risultati['facebook'] = 'niente di nuovo'

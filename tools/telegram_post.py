@@ -202,17 +202,25 @@ def main():
         if not DRY:
             state['pubblicate'] = sorted(done | (vista if completa else set()))[-3000:]
             json.dump(state, open(STATE, 'w'), indent=1)
-    try:
-        for c in errori:
-            send(c, True); done.add(c['id']); salva()
-        for c in offerte:
-            send(c, False); done.add(c['id']); salva()
-    except BaseException:
-        salva(); salva_stato_su_github()
-        raise
-    salva(completa=True)
+    # Una scheda che fallisce (es. foto rifiutata da Telegram) non deve
+    # bloccare la coda a ogni giro: si registra l'errore, si continua con
+    # le altre e la scheda resta in coda per il giro successivo.
+    fallite = []
+    for c, errore in [(c, True) for c in errori] + [(c, False) for c in offerte]:
+        try:
+            send(c, errore); done.add(c['id']); salva()
+        except BaseException as e:
+            fallite.append(c['id'])
+            print('::error::Telegram scheda "%s" fallita: %s' % (c['titolo'][:60], e))
+            salva(); salva_stato_su_github()
+    if not DRY:
+        state['pubblicate'] = sorted((done | vista) - set(fallite))[-3000:]
+        json.dump(state, open(STATE, 'w'), indent=1)
     salva_stato_su_github()
-    print('Pubblicate: %d errori, %d offerte' % (len(errori), len(offerte)))
+    print('Pubblicate: %d errori, %d offerte, %d fallite'
+          % (len(errori), len(offerte), len(fallite)))
+    if fallite:
+        raise SystemExit('Telegram: %d schede fallite (vedi annotazioni)' % len(fallite))
 
 
 if __name__ == '__main__':
