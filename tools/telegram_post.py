@@ -9,7 +9,7 @@ Usa solo la libreria standard. Variabili d'ambiente:
   DRY_RUN=1            stampa i messaggi senza inviarli
 Lo stato delle schede gia' pubblicate sta in tools/telegram_state.json.
 """
-import base64, hashlib, html, json, os, re, sys, time, urllib.request, uuid
+import base64, hashlib, html, json, os, re, subprocess, sys, time, urllib.request, uuid
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX = os.path.join(ROOT, 'index.html')
@@ -141,6 +141,35 @@ def send(c, errore):
     time.sleep(3)
 
 
+def salva_stato_su_github():
+    """Committa tools/telegram_state.json da dentro lo script (solo in
+    GitHub Actions). Se un invio fallisce lo script esce con errore e
+    lo step di salvataggio del workflow viene saltato: senza questo le
+    schede gia' inviate non vengono registrate e la corsa successiva
+    le ripubblica (duplicati). Lo step del workflow resta come rete di
+    sicurezza (no-op se lo stato e' gia' committato)."""
+    if os.environ.get('GITHUB_ACTIONS') != 'true' or DRY:
+        return
+    def git(*args):
+        return subprocess.run(['git'] + list(args), cwd=ROOT,
+                              capture_output=True, text=True)
+    if not git('status', '--porcelain', 'tools/telegram_state.json').stdout.strip():
+        return
+    git('config', 'user.name', 'offertespaziali-bot')
+    git('config', 'user.email', 'actions@users.noreply.github.com')
+    git('add', 'tools/telegram_state.json')
+    if git('commit', '-m', 'Telegram: schede pubblicate').returncode != 0:
+        print('ATTENZIONE: commit dello stato Telegram fallito')
+        return
+    for _ in range(3):
+        if git('push', 'origin', 'HEAD:main').returncode == 0:
+            print('Stato Telegram salvato su GitHub.')
+            return
+        git('pull', '--rebase', '--autostash', 'origin', 'main')
+        time.sleep(5)
+    print('ATTENZIONE: push dello stato Telegram fallito dopo 3 tentativi')
+
+
 def main():
     if not DRY and (not TOKEN or not CHANNEL):
         print('Manca TELEGRAM_BOT_TOKEN o TELEGRAM_CHANNEL: niente da fare.')
@@ -167,14 +196,22 @@ def main():
         if not DRY and not vista <= done:
             state['pubblicate'] = sorted(done | vista)[-3000:]
             json.dump(state, open(STATE, 'w'), indent=1)
+            salva_stato_su_github()
         return
-    for c in errori:
-        send(c, True); done.add(c['id'])
-    for c in offerte:
-        send(c, False); done.add(c['id'])
-    if not DRY:
-        state['pubblicate'] = sorted(done | vista)[-3000:]
-        json.dump(state, open(STATE, 'w'), indent=1)
+    def salva(completa=False):
+        if not DRY:
+            state['pubblicate'] = sorted(done | (vista if completa else set()))[-3000:]
+            json.dump(state, open(STATE, 'w'), indent=1)
+    try:
+        for c in errori:
+            send(c, True); done.add(c['id']); salva()
+        for c in offerte:
+            send(c, False); done.add(c['id']); salva()
+    except BaseException:
+        salva(); salva_stato_su_github()
+        raise
+    salva(completa=True)
+    salva_stato_su_github()
     print('Pubblicate: %d errori, %d offerte' % (len(errori), len(offerte)))
 
 
