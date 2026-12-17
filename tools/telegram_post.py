@@ -131,7 +131,23 @@ def send(c, errore):
         api('sendPhoto', fields, {'photo': ('foto.jpg', base64.b64decode(img.split(',', 1)[1]), 'image/jpeg')})
     elif img.startswith('http'):
         fields['photo'] = img
-        api('sendPhoto', fields)
+        try:
+            api('sendPhoto', fields)
+        except SystemExit:
+            # Telegram a volte non riesce a scaricare la foto dall'URL
+            # (400 failed to get HTTP URL content, es. LG OLED 17/12/2026):
+            # scaricala qui e caricala come file; se anche questo fallisce,
+            # manda il solo testo. Il primo invio e' fallito, niente duplicati.
+            del fields['photo']
+            try:
+                req = urllib.request.Request(
+                    img, headers={'User-Agent': 'offertespaziali-telegram/1.0'})
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    data = r.read()
+                api('sendPhoto', fields, {'photo': ('foto.jpg', data, 'image/jpeg')})
+            except Exception:
+                fields['text'] = fields.pop('caption')
+                api('sendMessage', fields)
     elif img and os.path.exists(os.path.join(ROOT, img.split('?')[0])):
         data = open(os.path.join(ROOT, img.split('?')[0]), 'rb').read()
         api('sendPhoto', fields, {'photo': ('foto.jpg', data, 'image/jpeg')})
